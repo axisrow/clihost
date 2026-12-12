@@ -42,3 +42,64 @@ jobs:
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options
 
+      - name: Classify Claude failure without exposing the transcript
+        if: ${{ failure() && steps.claude-review.outcome == 'failure' }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+          
+          categories = (
+              ("authentication", r"\b401\b|unauthori[sz]ed|authentication|invalid (?:api key|token)|oauth token|not logged in"),
+              ("billing or subscription", r"\b402\b|credit balance|billing|subscription"),
+              ("rate limit or quota", r"\b429\b|rate.limit|usage limit|quota"),
+              ("access denied", r"\b403\b|forbidden|permission denied"),
+              ("model unavailable", r"model.{0,80}(?:unavailable|not found|unsupported)|(?:unknown|invalid|unsupported) model"),
+              ("plugin or command", r"unknown (?:slash )?command|(?:plugin|skill).{0,80}(?:not found|failed|unavailable)"),
+              ("provider or network", r"\b50[0234]\b|connection (?:refused|reset)|timed out|service unavailable"),
+          )
+          
+          def diagnose(path):
+              try:
+                  with path.open("rb") as stream:
+                      raw = stream.read(16 * 1024 * 1024 + 1)
+                  if len(raw) > 16 * 1024 * 1024:
+                      return "execution report too large"
+                  events = json.loads(raw)
+              except FileNotFoundError:
+                  return "execution report missing"
+              except (OSError, ValueError):
+                  return "execution report unreadable"
+              if not isinstance(events, list):
+                  return "execution report format unrecognized"
+          
+              fragments = []
+              for event in events:
+                  if not isinstance(event, dict):
+                      continue
+                  candidates = []
+                  if event.get("type") == "result" and event.get("is_error") is True:
+                      candidates.extend((event.get("result"), event.get("errors")))
+                  if event.get("type") == "assistant" and event.get("error"):
+                      candidates.append(event["error"])
+                      message = event.get("message")
+                      if isinstance(message, dict) and isinstance(message.get("content"), list):
+                          candidates.extend(block.get("text") for block in message["content"]
+                                            if isinstance(block, dict) and block.get("type") == "text")
+                  for candidate in candidates:
+                      if isinstance(candidate, list):
+                          fragments.extend(value for value in candidate if isinstance(value, str))
+                      elif isinstance(candidate, str):
+                          fragments.append(candidate)
+              error = " ".join(fragments)
+              for label, pattern in categories:
+                  if re.search(pattern, error, flags=re.IGNORECASE):
+                      return label
+              return "unclassified failure"
+          
+          if __name__ == "__main__":
+              report = Path(os.environ["RUNNER_TEMP"]) / "claude-execution-output.json"
+              print(f"::warning::Claude Code Review: {diagnose(report)}")
+          PY
