@@ -42,3 +42,19 @@ jobs:
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options
 
+      - name: Classify Claude failure without exposing the transcript
+        if: failure() && steps.claude-review.outputs.execution_file != ''
+        env:
+          REPORT: ${{ steps.claude-review.outputs.execution_file }}
+        run: |
+          jq -r '
+            [.[] | .error, (select(.is_error) | .result) | strings] | join(" ") | ascii_downcase |
+            if test("authentication|unauthorized|invalid api key|oauth|not logged in|\\b401\\b") then "authentication"
+            elif test("billing|credit balance|subscription") then "billing or subscription"
+            elif test("rate.limit|usage limit|quota|\\b429\\b") then "rate limit"
+            elif test("unknown (slash )?command|plugin|skill not found") then "plugin or command"
+            elif test("model") then "model availability"
+            elif test("permission|forbidden|\\b403\\b") then "access denied"
+            else "unclassified error" end | "::error::Claude review: \(.)"
+          ' "$REPORT"
+
