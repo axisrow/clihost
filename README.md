@@ -1,6 +1,6 @@
 # clihost
 
-Docker container with web terminal (TTYD) and AI CLI tools (Claude Code, Codex, Gemini CLI, Copilot, OpenCode, Droid, Hermes). Each tool can be excluded at build time for a lighter image — see [Модульный состав образа](#модульный-состав-образа). The web terminal proxy uses a multithreaded HTTP server — concurrent connections do not block each other.
+Docker container with web terminal (TTYD) and AI CLI tools (Claude Code, Codex, Antigravity CLI, Copilot, OpenCode, Droid, Hermes). Each tool can be excluded at build time for a lighter image — see [Модульный состав образа](#модульный-состав-образа). The web terminal proxy uses a multithreaded HTTP server — concurrent connections do not block each other.
 
 ## Quick Start
 
@@ -26,7 +26,7 @@ CI runs `python -m pytest tests/`, `npm ci && npm test`, and a lightweight Docke
 |-----------|-----------|
 | `INSTALL_CLAUDE_CODE` | Claude Code (`@anthropic-ai/claude-code`) |
 | `INSTALL_CODEX` | Codex (`@openai/codex`) |
-| `INSTALL_GEMINI` | Gemini CLI (`@google/gemini-cli`) |
+| `INSTALL_AGY` | Antigravity CLI (`agy`, замена Gemini CLI; ставится из манифеста Google) |
 | `INSTALL_COPILOT` | GitHub Copilot (`@github/copilot`) |
 | `INSTALL_OPENCODE` | OpenCode (`opencode-ai`) |
 | `INSTALL_DROID` | Droid (`droid`) |
@@ -34,11 +34,11 @@ CI runs `python -m pytest tests/`, `npm ci && npm test`, and a lightweight Docke
 | `INSTALL_HERMES` | Hermes Agent (Nous Research, ставится через pip) |
 
 ```bash
-# Собрать без Codex и Gemini
-docker build --build-arg INSTALL_CODEX=false --build-arg INSTALL_GEMINI=false -t clihost .
+# Собрать без Codex и agy
+docker build --build-arg INSTALL_CODEX=false --build-arg INSTALL_AGY=false -t clihost .
 
 # То же через build.sh (он также авто-определяет версии npm для cache-busting)
-INSTALL_CODEX=false INSTALL_GEMINI=false ./build.sh
+INSTALL_CODEX=false INSTALL_AGY=false ./build.sh
 ```
 
 > Это **не** runtime-переменные: инструменты устанавливаются во время `docker build`, поэтому задавать их через `docker run -e` бесполезно. На Railway укажите их в разделе **Build-time variables** сервиса — платформа пробросит их в `docker build`.

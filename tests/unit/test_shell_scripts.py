@@ -33,13 +33,12 @@ SERVICE_LIFECYCLE = REPO_ROOT / "docs" / "service-lifecycle.md"
 
 # Component keys whose INSTALL_<KEY> build args gate the modular image (issue #57).
 NPM_COMPONENT_KEYS = (
-    "CLAUDE_CODE", "CODEX", "GEMINI", "COPILOT", "OPENCODE", "DROID", "HAPI",
+    "CLAUDE_CODE", "CODEX", "COPILOT", "OPENCODE", "DROID", "HAPI",
 )
-ALL_COMPONENT_KEYS = NPM_COMPONENT_KEYS + ("HERMES",)
+ALL_COMPONENT_KEYS = NPM_COMPONENT_KEYS + ("HERMES", "AGY")
 NPM_MANIFEST_SLUGS = {
     "CLAUDE_CODE": "claude-code",
     "CODEX": "codex",
-    "GEMINI": "gemini",
     "COPILOT": "copilot",
     "OPENCODE": "opencode",
     "DROID": "droid",
@@ -2220,7 +2219,7 @@ class TestTmuxWrapperSandboxRegressions(unittest.TestCase):
                 self.assertIn(flag, self.text)
 
     def test_network_namespace_not_unshared(self):
-        # AI CLIs (claude-code/codex/gemini) need network — net stays shared.
+        # AI CLIs (claude-code/codex/agy) need network — net stays shared.
         self.assertNotIn("--unshare-net", self.text)
 
     def test_proc_inherited_readonly(self):
@@ -2335,6 +2334,62 @@ class TestDockerPackageRegressions(unittest.TestCase):
             "INSTALL_CLOUDFLARED='${INSTALL_CLOUDFLARED}' is invalid", dockerfile
         )
         self.assertIn("INSTALL_CHISEL='${INSTALL_CHISEL}' is invalid", dockerfile)
+
+
+class TestAgyInstall(unittest.TestCase):
+    """The Gemini CLI is replaced by Antigravity CLI (agy): a curl-prebuilt native
+    binary behind Google's per-platform release manifest, gated by INSTALL_AGY."""
+
+    def setUp(self):
+        self.dockerfile = DOCKERFILE.read_text()
+
+    def test_gemini_cli_is_gone(self):
+        self.assertNotIn("@google/gemini-cli", self.dockerfile)
+        self.assertNotIn("INSTALL_GEMINI", self.dockerfile)
+        self.assertNotIn("GEMINI ", CLI_PACKAGES.read_text())
+
+    def test_agy_is_never_installed_from_npm(self):
+        # The npm "agy" package is an empty 0.0.0 placeholder.
+        self.assertNotIn("agy@", CLI_PACKAGES.read_text())
+        self.assertNotIn("npm install -g agy", self.dockerfile)
+
+    def test_only_enabled_agy_stage_fetches_manifests(self):
+        manifest_base = (
+            "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app"
+            "/manifests/"
+        )
+        self.assertIn("ARG INSTALL_AGY=true", self.dockerfile.partition("\nFROM ")[0])
+        enabled = self.dockerfile.partition("FROM scratch AS agy-manifest-true\n")[2]
+        enabled = enabled.partition("\nFROM ")[0]
+        self.assertIn(f"ADD {manifest_base}linux_amd64.json", enabled)
+        self.assertIn(f"ADD {manifest_base}linux_arm64.json", enabled)
+        self.assertEqual(self.dockerfile.count(manifest_base), 2)
+        self.assertIn(
+            "FROM scratch AS agy-manifest-false\n"
+            "COPY bin/npm-manifest-placeholder.json /manifests/.disabled\n"
+            "FROM agy-manifest-${INSTALL_AGY} AS agy-manifests",
+            self.dockerfile,
+        )
+        self.assertIn(
+            "COPY --from=agy-manifests /manifests/ /tmp/agy-manifests/", self.dockerfile
+        )
+        self.assertNotIn("--from=agy-manifest-true", self.dockerfile)
+
+    def test_agy_install_is_gated_and_checksum_verified(self):
+        self.assertEqual(self.dockerfile.count("ARG INSTALL_AGY=true"), 2)
+        # Strict fail-closed gate.
+        self.assertIn('case "${INSTALL_AGY}" in', self.dockerfile)
+        self.assertIn("Skipping agy (INSTALL_AGY=false)", self.dockerfile)
+        self.assertIn("INSTALL_AGY='${INSTALL_AGY}' is invalid", self.dockerfile)
+        # The manifest's sha512 is verified before the binary is installed.
+        self.assertIn("| sha512sum -c -", self.dockerfile)
+        self.assertIn(
+            "install -m 0755 /tmp/antigravity /usr/local/bin/agy", self.dockerfile
+        )
+
+    def test_build_sh_forwards_install_agy(self):
+        text = BUILD_SH.read_text()
+        self.assertRegex(text, r"for nonnpm_key in [^\n]*\bINSTALL_AGY\b")
 
 
 class TestAoGoBuildStage(unittest.TestCase):
@@ -2611,12 +2666,12 @@ class TestInstallCliScript(unittest.TestCase):
                 self.assertIn(spec, result.stdout)
 
     def test_disabled_tool_is_skipped(self):
-        result = self._run({"INSTALL_CODEX": "false", "INSTALL_GEMINI": "false"})
+        result = self._run({"INSTALL_CODEX": "false", "INSTALL_COPILOT": "false"})
         self.assertEqual(result.returncode, 0, result.stderr)
         npm_line = [l for l in result.stdout.splitlines() if l.startswith("NPM ")]
         self.assertEqual(len(npm_line), 1, result.stdout)
         self.assertNotIn("@openai/codex", npm_line[0])
-        self.assertNotIn("@google/gemini-cli", npm_line[0])
+        self.assertNotIn("@github/copilot", npm_line[0])
         self.assertIn("@anthropic-ai/claude-code", npm_line[0])
 
     def test_all_disabled_installs_nothing(self):

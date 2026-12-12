@@ -28,15 +28,15 @@ curl http://localhost:8080/health
 # {"status": "ok", "uptime": N, "ttyd": "running", "terminal_count": N, "terminals": [...], "memory_mb": N}
 ```
 
-To add a new bundled npm CLI tool: add a line `COMPONENT_KEY pkg@latest` to `cli-packages.txt`, a matching `ADD https://registry.npmjs.org/<pkg>/latest ...` cache-bust manifest, and an `ARG INSTALL_<COMPONENT_KEY>=true` to `Dockerfile`. The actual `npm install -g` is centralized in `bin/install-cli.sh` (no per-tool install step needed). `build.sh` parses `cli-packages.txt` (first token = key, second = npm spec) to compute the cache-busting hash. Hermes Agent is installed via pip from GitHub (not npm) and auto-updates at container start unless `HERMES_AUTO_UPDATE=false`. `codehelper` is installed via pip from PyPI (cache-busted by an `ADD` of its PyPI JSON manifest; gated by `INSTALL_CODEHELPER`).
+To add a new bundled npm CLI tool: add a line `COMPONENT_KEY pkg@latest` to `cli-packages.txt`, a matching `ADD https://registry.npmjs.org/<pkg>/latest ...` cache-bust manifest, and an `ARG INSTALL_<COMPONENT_KEY>=true` to `Dockerfile`. The actual `npm install -g` is centralized in `bin/install-cli.sh` (no per-tool install step needed). `build.sh` parses `cli-packages.txt` (first token = key, second = npm spec) to compute the cache-busting hash. Hermes Agent is installed via pip from GitHub (not npm) and auto-updates at container start unless `HERMES_AUTO_UPDATE=false`. `codehelper` is installed via pip from PyPI (cache-busted by an `ADD` of its PyPI JSON manifest; gated by `INSTALL_CODEHELPER`). `agy` (Antigravity CLI, replaces the Gemini CLI) is installed from Google’s per-platform manifest. Only `INSTALL_AGY=true` fetches the amd64 and arm64 manifests for cache invalidation; disabled builds use a local placeholder.
 
 ### Modular image composition (build-time, issue #57)
 
 Each bundled CLI tool can be dropped from the image to build a lighter, deploy-specific image. This is a **build-time** mechanism (the tools install during `docker build`), driven by `INSTALL_<KEY>` build args that default to `true`:
 
 - `bin/install-cli.sh` reads `cli-packages.txt` and installs only the npm tools whose `INSTALL_<KEY>` env var is not `false`. The `Dockerfile` declares one `ARG INSTALL_<KEY>=true` per component and promotes them into the env for that `RUN`. Hermes has its own `INSTALL_HERMES`-gated `RUN`. `ao` is built from source in its own Go build-stage (see below).
-- `build.sh` forwards every `INSTALL_<KEY>` (read from the shell environment, default `true`) to `docker build` as `--build-arg`, and excludes disabled tools from the cache-busting hash (so bumping a disabled tool's version no longer invalidates the cache). The non-npm flags (`INSTALL_HERMES`, `INSTALL_CLOUDFLARED`, `INSTALL_CHISEL`, `INSTALL_AO`, `INSTALL_CODEHELPER`) are forwarded only when set in the environment and never enter the npm cache hash.
-- Keys: `INSTALL_CLAUDE_CODE`, `INSTALL_CODEX`, `INSTALL_GEMINI`, `INSTALL_COPILOT`, `INSTALL_OPENCODE`, `INSTALL_DROID`, `INSTALL_HAPI`, `INSTALL_HERMES`, `INSTALL_CLOUDFLARED`, `INSTALL_CHISEL`, `INSTALL_AO`, `INSTALL_CODEHELPER`. Disabling `INSTALL_HAPI` removes the runtime core (tunnel/runner/dashboard URL); the entrypoint skips hapi startup when the binary is absent and warns if `HAPI_RUNNER_ENABLED=true`. `INSTALL_CLOUDFLARED`/`INSTALL_CHISEL` gate the two SSH-tunnel providers (issue #79): both are non-npm curl-prebuilt binaries (so they are forwarded by `build.sh` like `INSTALL_HERMES`, not via `cli-packages.txt`), installed in a dedicated `Dockerfile` `RUN` after the ttyd step with a strict `true|false` case (fail-closed on anything else).
+- `build.sh` forwards every `INSTALL_<KEY>` (read from the shell environment, default `true`) to `docker build` as `--build-arg`, and excludes disabled tools from the cache-busting hash (so bumping a disabled tool's version no longer invalidates the cache). The non-npm flags (`INSTALL_HERMES`, `INSTALL_CLOUDFLARED`, `INSTALL_CHISEL`, `INSTALL_AO`, `INSTALL_CODEHELPER`, `INSTALL_AGY`) are forwarded only when set in the environment and never enter the npm cache hash.
+- Keys: `INSTALL_CLAUDE_CODE`, `INSTALL_CODEX`, `INSTALL_COPILOT`, `INSTALL_OPENCODE`, `INSTALL_DROID`, `INSTALL_HAPI`, `INSTALL_HERMES`, `INSTALL_CLOUDFLARED`, `INSTALL_CHISEL`, `INSTALL_AO`, `INSTALL_CODEHELPER`, `INSTALL_AGY`. Disabling `INSTALL_HAPI` removes the runtime core (tunnel/runner/dashboard URL); the entrypoint skips hapi startup when the binary is absent and warns if `HAPI_RUNNER_ENABLED=true`. `INSTALL_CLOUDFLARED`/`INSTALL_CHISEL` gate the two SSH-tunnel providers (issue #79): both are non-npm curl-prebuilt binaries (so they are forwarded by `build.sh` like `INSTALL_HERMES`, not via `cli-packages.txt`), installed in a dedicated `Dockerfile` `RUN` after the ttyd step with a strict `true|false` case (fail-closed on anything else).
 
 ##### ao — built from upstream Go source, not npm/curl (issues #76 + #77)
 
@@ -49,13 +49,13 @@ Each bundled CLI tool can be dropped from the image to build a lighter, deploy-s
 #### Headless mode — running without hapi (issue #63)
 
 Building with `INSTALL_HAPI=false` yields a "terminal-only" image: the relay tunnel, hapi runner, and the dashboard relay-URL are all gone, but the **ttyd web terminal + SSH** keep working as the container's reason to exist. With no relay URL, `render_menu_page` (`views.py`) drops the **"HAPI Server" menu item entirely** (no disabled "(not available)" stub), and the dashboard renders the neutral title `clihost` (via the `{{TITLE}}` placeholder) instead of "HAPI Dashboard". This is purely build-time — there is no `HAPI_ENABLED` runtime flag; the same neutral-title path also runs whenever hapi is installed but the live relay URL + token are not available yet.
-- Every `INSTALL_<KEY>` must be exactly `true` or `false` — `install-cli.sh`, `build.sh`, and the Hermes `RUN` all fail closed on anything else (`False`, `0`, typos) so a misconfigured build never silently ships a tool. Caveat: an invalid value passed straight to `docker build` (bypassing `build.sh`) still fails the build, but for an npm tool the manifest stage `FROM npm-manifest-<tool>-${INSTALL_<KEY>}` errors first with an opaque "base name not found" instead of the friendly message — the strict check in `install-cli.sh` is the readable one.
+- Every `INSTALL_<KEY>` must be exactly `true` or `false` — `install-cli.sh`, `build.sh`, and the Hermes `RUN` all fail closed on anything else (`False`, `0`, typos) so a misconfigured build never silently ships a tool. An invalid value passed directly to `docker build` for an npm tool or `agy` can fail at the `FROM` selector before the install step. `build.sh` validates the flag first and reports the invalid value.
 
-Examples — drop Codex and Gemini:
+Examples — drop Codex and agy:
 ```bash
-docker build --build-arg INSTALL_CODEX=false --build-arg INSTALL_GEMINI=false -t clihost .
+docker build --build-arg INSTALL_CODEX=false --build-arg INSTALL_AGY=false -t clihost .
 # or, with npm version auto-detection for the cache hash:
-INSTALL_CODEX=false INSTALL_GEMINI=false ./build.sh
+INSTALL_CODEX=false INSTALL_AGY=false ./build.sh
 ```
 On Railway, set these names as **Build-time variables** on the service (not regular runtime env vars) — Railway passes them into `docker build` as build args. They have no effect at `docker run` time.
 
@@ -95,7 +95,7 @@ npm test           # node --test over tests/js/**/*.test.mjs
 
 ## Architecture
 
-Docker container running hapi CLI runner alongside OpenSSH server, bundling AI CLI tools (Claude Code, Codex, Gemini CLI, Copilot, OpenCode, Droid, ao, Hermes Agent), with an integrated multi-terminal web UI (TTYD). The base image also includes `rsync` as the transport foundation for the sync epic (#17); actual sync orchestration is intentionally outside this image bootstrap.
+Docker container running hapi CLI runner alongside OpenSSH server, bundling AI CLI tools (Claude Code, Codex, Antigravity CLI, Copilot, OpenCode, Droid, ao, Hermes Agent), with an integrated multi-terminal web UI (TTYD). The base image also includes `rsync` as the transport foundation for the sync epic (#17); actual sync orchestration is intentionally outside this image bootstrap.
 
 **Multi-process layout:**
 - `sshd` (port 22) — SSH access, the container's main process (`exec` at end of entrypoint.sh)

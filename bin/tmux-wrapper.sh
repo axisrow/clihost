@@ -40,7 +40,7 @@ if [ "${TTYD_SANDBOX}" = "true" ]; then
   done
 
   # Сеть НЕ изолируем (нет unshare сетевого namespace): AI CLI
-  # (claude-code/codex/gemini) нужен доступ в интернет.
+  # (claude-code/codex/agy) нужен доступ в интернет.
   # --unshare-user обязателен для непривилегированного запуска.
   # /proc наследуем read-only (свежий --proc не монтируется в части окружений):
   # файловая изоляция полная, скрытие чужих процессов — нет.
