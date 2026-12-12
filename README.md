@@ -18,6 +18,8 @@ Open http://localhost:8080 for web terminal access.
 
 CI runs `python -m pytest tests/`, `npm ci && npm test`, and a lightweight Docker build+smoke on every PR and push to `main`, including `/health`, `sshd`, and root-context `~/.ssh` symlink hardening checks.
 
+For a Codex namespace error, follow the [offline sandbox check and rollback runbook](docs/codex-sandbox.md). It uses a disposable CLIHost container with synthetic files. Keep the shared app's isolation settings unchanged.
+
 ## Модульный состав образа
 
 Каждый CLI-инструмент можно исключить из образа на этапе сборки, чтобы получить более лёгкий, заточенный под конкретный деплой образ. Управление — через **build-time** аргументы `INSTALL_<KEY>` (по умолчанию `true`, ставится всё):
