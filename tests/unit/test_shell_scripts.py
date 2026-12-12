@@ -2353,15 +2353,30 @@ class TestAgyInstall(unittest.TestCase):
         self.assertNotIn("agy@", CLI_PACKAGES.read_text())
         self.assertNotIn("npm install -g agy", self.dockerfile)
 
-    def test_agy_install_is_gated_and_checksum_verified(self):
+    def test_only_enabled_agy_stage_fetches_manifests(self):
         manifest_base = (
             "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app"
             "/manifests/"
         )
-        self.assertIn("ARG INSTALL_AGY=true", self.dockerfile)
-        # Both arch manifests are fetched so the step works on amd64 and arm64.
-        self.assertIn(f"ADD {manifest_base}linux_amd64.json", self.dockerfile)
-        self.assertIn(f"ADD {manifest_base}linux_arm64.json", self.dockerfile)
+        self.assertIn("ARG INSTALL_AGY=true", self.dockerfile.partition("\nFROM ")[0])
+        enabled = self.dockerfile.partition("FROM scratch AS agy-manifest-true\n")[2]
+        enabled = enabled.partition("\nFROM ")[0]
+        self.assertIn(f"ADD {manifest_base}linux_amd64.json", enabled)
+        self.assertIn(f"ADD {manifest_base}linux_arm64.json", enabled)
+        self.assertEqual(self.dockerfile.count(manifest_base), 2)
+        self.assertIn(
+            "FROM scratch AS agy-manifest-false\n"
+            "COPY bin/npm-manifest-placeholder.json /manifests/.disabled\n"
+            "FROM agy-manifest-${INSTALL_AGY} AS agy-manifests",
+            self.dockerfile,
+        )
+        self.assertIn(
+            "COPY --from=agy-manifests /manifests/ /tmp/agy-manifests/", self.dockerfile
+        )
+        self.assertNotIn("--from=agy-manifest-true", self.dockerfile)
+
+    def test_agy_install_is_gated_and_checksum_verified(self):
+        self.assertEqual(self.dockerfile.count("ARG INSTALL_AGY=true"), 2)
         # Strict fail-closed gate.
         self.assertIn('case "${INSTALL_AGY}" in', self.dockerfile)
         self.assertIn("Skipping agy (INSTALL_AGY=false)", self.dockerfile)

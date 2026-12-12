@@ -8,6 +8,7 @@ ARG INSTALL_CLOUDFLARED=true
 ARG INSTALL_CHISEL=true
 ARG INSTALL_AO=true
 ARG INSTALL_CODEHELPER=true
+ARG INSTALL_AGY=true
 
 FROM debian:bookworm-slim AS runtime-base
 
@@ -140,6 +141,14 @@ FROM scratch AS npm-manifest-hapi-true
 ADD https://registry.npmjs.org/@twsxtd/hapi/latest /manifest.json
 FROM npm-manifest-disabled AS npm-manifest-hapi-false
 FROM npm-manifest-hapi-${INSTALL_HAPI} AS npm-manifest-hapi
+
+# Only enabled builds fetch Google's agy manifests and invalidate the install cache.
+FROM scratch AS agy-manifest-true
+ADD https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json /manifests/amd64.json
+ADD https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_arm64.json /manifests/arm64.json
+FROM scratch AS agy-manifest-false
+COPY bin/npm-manifest-placeholder.json /manifests/.disabled
+FROM agy-manifest-${INSTALL_AGY} AS agy-manifests
 
 # ao (agent-orchestrator) — Go binary built from source (issue #76/#77).
 # Not a prebuilt download and not an npm package: ao is a Go program whose only
@@ -285,20 +294,10 @@ RUN case "${INSTALL_CODEHELPER}" in \
     esac && \
     rm -f /tmp/codehelper-latest.json
 
-# Install Antigravity CLI (agy) — replaces the Gemini CLI. NOT on npm (the npm
-# "agy" package is an empty 0.0.0 placeholder): Google ships a flat native binary
-# described by a per-platform release manifest {version,url,sha512} on its
-# auto-updater service. Both arch manifests are ADDed purely as cache-busts
-# (npm-manifest style): a new release changes the JSON and re-runs the download
-# below, so every rebuild installs the latest agy. Unlike the per-tool npm selector
-# stages this also fetches (and invalidates the cheap COPY layers below) when
-# INSTALL_AGY=false — accepted, same trade-off as codehelper. Gated by INSTALL_AGY
-# with a strict true|false case (fail-closed on anything else, like Hermes/ao);
-# the sha512 check is what keeps the retry loop fail-closed, since a download
-# that never succeeds cannot pass it. The binary is never executed at build time.
+# Antigravity CLI is a native binary, not the npm "agy" placeholder.
+# Verify Google's per-architecture checksum before installing, even after retries.
 ARG INSTALL_AGY=true
-ADD https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json /tmp/agy-manifests/amd64.json
-ADD https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_arm64.json /tmp/agy-manifests/arm64.json
+COPY --from=agy-manifests /manifests/ /tmp/agy-manifests/
 RUN AGY_MANIFEST="/tmp/agy-manifests/$(dpkg --print-architecture).json" && \
     case "${INSTALL_AGY}" in \
       false) \
