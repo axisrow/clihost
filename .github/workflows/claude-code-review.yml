@@ -39,6 +39,34 @@ jobs:
           plugin_marketplaces: 'https://github.com/anthropics/claude-code.git'
           plugins: 'code-review@claude-code-plugins'
           prompt: '/code-review:code-review ${{ github.repository }}/pull/${{ github.event.pull_request.number }}'
-          # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
-          # or https://code.claude.com/docs/en/cli-reference for available options
+
+      # The action hides the reason for is_error:true in its public logs.
+      # Map the SDK error to a fixed message. Never print or upload the transcript.
+      - name: Diagnose failed Claude review
+        if: failure() && steps.claude-review.outcome == 'failure'
+        shell: bash
+        env:
+          REPORT: ${{ steps.claude-review.outputs.execution_file }}
+        run: |
+          if [[ "$REPORT" != "$RUNNER_TEMP/claude-execution-output.json" || ! -f "$REPORT" || -L "$REPORT" ]]; then
+            echo "::error::Claude did not produce a review report. Check the action setup."
+            exit 1
+          fi
+          jq -er '
+            [.[] |
+              if .type == "result" and .is_error then .result, .errors[]?
+              elif .type == "assistant" and .error then .error, .message.content[]?.text
+              else empty end | strings
+            ] | join(" ") | ascii_downcase |
+            if test("expired|revoked") then "Claude authorization expired or was revoked."
+            elif test("authentication|unauthorized|invalid.*token|invalid.*key|not logged in|401") then "Claude rejected authentication. Check CLAUDE_CODE_OAUTH_TOKEN in Actions secrets."
+            elif test("rate.limit|usage.limit|hit your limit|429|quota") then "Claude usage or rate limit reached."
+            elif test("billing|credit balance|payment|subscription") then "Check Claude subscription and billing."
+            elif test("model.*(not found|not available|not exist|access)|404") then "The configured Claude model is unavailable."
+            elif test("permission|forbidden|403|access denied") then "Claude denied access. Check account and organization permissions."
+            elif test("overloaded|server.error|timeout|connection|50[02349]|529") then "Claude service or network error."
+            else "Unclassified Claude review error." end |
+            "::error::" + .
+          ' "$REPORT" 2>/dev/null || echo "::error::Could not parse the Claude review report."
+          exit 1
 
