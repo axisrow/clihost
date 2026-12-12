@@ -1,0 +1,13 @@
+# Keep interactive changes and resumed sessions within the same policy.
+allowed_approval_policies = ["never"]
+allowed_sandbox_modes = ["read-only"]
+allowed_web_search_modes = []
+default_permissions = ":read-only"
+
+[allowed_permission_profiles]
+":read-only" = true
+
+[permissions.filesystem]
+deny_read = ["/home/hapi", "/home/node/.codex/auth.json", "/home/node/.codex/sessions"]
+
+[mcp_servers]

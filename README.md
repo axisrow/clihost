@@ -14,6 +14,10 @@ docker run -p 22:22 -p 8080:8080 clihost
 
 Open http://localhost:8080 for web terminal access.
 
+For a separate read-only Codex app with its own checkout and persistent sessions,
+see [Run Codex on Dokku](docs/codex-dokku.md). It uses only `deploy/codex/`
+and requires no changes to an existing CLIHost app.
+
 ## Testing and CI
 
 CI runs `python -m pytest tests/`, `npm ci && npm test`, and a lightweight Docker build+smoke on every PR and push to `main`, including `/health`, `sshd`, and root-context `~/.ssh` symlink hardening checks.
