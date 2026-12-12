@@ -1,6 +1,5 @@
 ARG INSTALL_CLAUDE_CODE=true
 ARG INSTALL_CODEX=true
-ARG INSTALL_GEMINI=true
 ARG INSTALL_COPILOT=true
 ARG INSTALL_OPENCODE=true
 ARG INSTALL_DROID=true
@@ -122,11 +121,6 @@ ADD https://registry.npmjs.org/@openai/codex/latest /manifest.json
 FROM npm-manifest-disabled AS npm-manifest-codex-false
 FROM npm-manifest-codex-${INSTALL_CODEX} AS npm-manifest-codex
 
-FROM scratch AS npm-manifest-gemini-true
-ADD https://registry.npmjs.org/@google/gemini-cli/latest /manifest.json
-FROM npm-manifest-disabled AS npm-manifest-gemini-false
-FROM npm-manifest-gemini-${INSTALL_GEMINI} AS npm-manifest-gemini
-
 FROM scratch AS npm-manifest-copilot-true
 ADD https://registry.npmjs.org/@github/copilot/latest /manifest.json
 FROM npm-manifest-disabled AS npm-manifest-copilot-false
@@ -198,7 +192,6 @@ FROM runtime-base
 # Keep the keys in sync with cli-packages.txt and .env.example.
 ARG INSTALL_CLAUDE_CODE=true
 ARG INSTALL_CODEX=true
-ARG INSTALL_GEMINI=true
 ARG INSTALL_COPILOT=true
 ARG INSTALL_OPENCODE=true
 ARG INSTALL_DROID=true
@@ -211,7 +204,6 @@ ARG INSTALL_CODEHELPER=true
 
 COPY --from=npm-manifest-claude-code /manifest.json /tmp/npm-manifests/claude-code.json
 COPY --from=npm-manifest-codex /manifest.json /tmp/npm-manifests/codex.json
-COPY --from=npm-manifest-gemini /manifest.json /tmp/npm-manifests/gemini-cli.json
 COPY --from=npm-manifest-copilot /manifest.json /tmp/npm-manifests/copilot.json
 COPY --from=npm-manifest-opencode /manifest.json /tmp/npm-manifests/opencode-ai.json
 COPY --from=npm-manifest-droid /manifest.json /tmp/npm-manifests/droid.json
@@ -226,7 +218,6 @@ COPY bin/install-cli.sh /tmp/install-cli.sh
 RUN chmod +x /tmp/install-cli.sh && \
     INSTALL_CLAUDE_CODE="${INSTALL_CLAUDE_CODE}" \
     INSTALL_CODEX="${INSTALL_CODEX}" \
-    INSTALL_GEMINI="${INSTALL_GEMINI}" \
     INSTALL_COPILOT="${INSTALL_COPILOT}" \
     INSTALL_OPENCODE="${INSTALL_OPENCODE}" \
     INSTALL_DROID="${INSTALL_DROID}" \
@@ -293,6 +284,39 @@ RUN case "${INSTALL_CODEHELPER}" in \
         exit 1 ;; \
     esac && \
     rm -f /tmp/codehelper-latest.json
+
+# Install Antigravity CLI (agy) — replaces the Gemini CLI. NOT on npm (the npm
+# "agy" package is an empty 0.0.0 placeholder): Google ships a flat native binary
+# described by a per-platform release manifest {version,url,sha512} on its
+# auto-updater service. Both arch manifests are ADDed purely as cache-busts
+# (npm-manifest style): a new release changes the JSON and re-runs the download
+# below, so every rebuild installs the latest agy. Unlike the per-tool npm selector
+# stages this also fetches (and invalidates the cheap COPY layers below) when
+# INSTALL_AGY=false — accepted, same trade-off as codehelper. Gated by INSTALL_AGY
+# with a strict true|false case (fail-closed on anything else, like Hermes/ao);
+# the sha512 check is what keeps the retry loop fail-closed, since a download
+# that never succeeds cannot pass it. The binary is never executed at build time.
+ARG INSTALL_AGY=true
+ADD https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json /tmp/agy-manifests/amd64.json
+ADD https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_arm64.json /tmp/agy-manifests/arm64.json
+RUN AGY_MANIFEST="/tmp/agy-manifests/$(dpkg --print-architecture).json" && \
+    case "${INSTALL_AGY}" in \
+      false) \
+        echo "Skipping agy (INSTALL_AGY=false)" ;; \
+      true) \
+        { [ -f "${AGY_MANIFEST}" ] || { echo "ERROR: no agy release for $(dpkg --print-architecture)" >&2; exit 1; }; } && \
+        AGY_URL="$(sed -n 's/.*"url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "${AGY_MANIFEST}")" && \
+        AGY_SHA512="$(sed -n 's/.*"sha512"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "${AGY_MANIFEST}")" && \
+        echo "Installing agy: ${AGY_URL}" && \
+        { for i in 1 2 3 4 5; do curl -fsSL "${AGY_URL}" -o /tmp/agy.tar.gz && break || sleep 10; done } && \
+        echo "${AGY_SHA512}  /tmp/agy.tar.gz" | sha512sum -c - && \
+        tar -xzf /tmp/agy.tar.gz -C /tmp antigravity && \
+        install -m 0755 /tmp/antigravity /usr/local/bin/agy ;; \
+      *) \
+        echo "ERROR: INSTALL_AGY='${INSTALL_AGY}' is invalid; must be 'true' or 'false'" >&2; \
+        exit 1 ;; \
+    esac && \
+    rm -rf /tmp/agy.tar.gz /tmp/antigravity /tmp/agy-manifests
 
 # Create app directory for TTYD proxy
 RUN mkdir -p /app /bin

@@ -6,7 +6,6 @@
 # Keep the keys in sync with the ARG block in Dockerfile and .env.example.
 CLAUDE_CODE @anthropic-ai/claude-code@latest
 CODEX @openai/codex@latest
-GEMINI @google/gemini-cli@latest
 COPILOT @github/copilot@latest
 OPENCODE opencode-ai@latest
 DROID droid@latest

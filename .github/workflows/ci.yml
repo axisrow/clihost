@@ -47,7 +47,7 @@ jobs:
       - name: Build lightweight image
         run: |
           docker build \
-            --build-arg INSTALL_CODEX=false --build-arg INSTALL_GEMINI=false \
+            --build-arg INSTALL_CODEX=false --build-arg INSTALL_AGY=false \
             --build-arg INSTALL_COPILOT=false --build-arg INSTALL_OPENCODE=false \
             --build-arg INSTALL_DROID=false --build-arg INSTALL_HERMES=false \
             --build-arg INSTALL_AO=false --build-arg INSTALL_CLOUDFLARED=false \

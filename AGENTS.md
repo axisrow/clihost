@@ -1,7 +1,7 @@
 # Repository Guidelines
 
 ## Project Overview
-This repository builds a headless Docker image with a web terminal and `sshd`, and bundles common AI CLI tools (Codex, Claude Code, Gemini). The `hapi` server starts when the CLI is installed, while the `hapi` runner is disabled by default and must be explicitly enabled. Configuration is provided via environment variables.
+This repository builds a headless Docker image with a web terminal and `sshd`, and bundles common AI CLI tools (Codex, Claude Code, Antigravity CLI). The `hapi` server starts when the CLI is installed, while the `hapi` runner is disabled by default and must be explicitly enabled. Configuration is provided via environment variables.
 
 ## Project Structure & Module Organization
 - `Dockerfile`: Image build with Node.js, CLI tools, `hapi`, and OpenSSH.
