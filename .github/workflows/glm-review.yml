@@ -1,6 +1,9 @@
-name: GLM Review (pilot)
+name: GLM Review
 
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
   workflow_dispatch:
     inputs:
       pull_request:
@@ -14,19 +17,78 @@ permissions:
 
 jobs:
   glm-review:
-    if: github.ref == 'refs/heads/main'
+    # A workflow_run uses the default branch, not the PR workflow or filesystem.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')))
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - name: Read and bind the PR diff
+        id: diff
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ inputs.pull_request }}
+          MANUAL_PR_NUMBER: ${{ inputs.pull_request }}
         run: |
           set -euo pipefail
+          PR_NUMBER="$MANUAL_PR_NUMBER"
+          expected_head=""
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            # Use GitHub's event metadata only: no CI artifacts, cache, or checkout.
+            read -r PR_NUMBER expected_head < <(python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          run = event.get("workflow_run") or {}
+          workflow = event.get("workflow") or {}
+          source = (workflow.get("path") or run.get("path") or "").partition("@")[0]
+          linked = run.get("pull_requests") or []
+          if (source != ".github/workflows/ci.yml"
+                  or run.get("event") != "pull_request"
+                  or (run.get("head_repository") or {}).get("full_name") != repo
+                  or run.get("conclusion") not in {"success", "failure"}
+                  or len(linked) != 1):
+              print("skip skip")
+          else:
+              pr = linked[0]
+              base = pr.get("base") or {}
+              head = (pr.get("head") or {}).get("sha") or ""
+              number = pr.get("number")
+              if (base.get("ref") != "main"
+                      or type(number) is not int or not 0 < number < 10**9
+                      or not re.fullmatch(r"[0-9a-f]{40}", head)):
+                  print("skip skip")
+              else:
+                  print(number, head)
+          PY
+            )
+            if [[ "$PR_NUMBER" == skip ]]; then
+              echo "No uniquely linked same-repository main PR; skipping."
+              exit 0
+            fi
+          fi
           [[ "$PR_NUMBER" =~ ^[1-9][0-9]{0,8}$ ]] || { echo "::error::Invalid PR number"; exit 1; }
-          read_pr() { gh pr view "$PR_NUMBER" -R "$GITHUB_REPOSITORY" --json state,headRefOid --jq 'select(.state=="OPEN") | .headRefOid'; }
+          read_pr() {
+            if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+              gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '
+                select(.state == "open" and (.draft == false) and .base.ref == "main"
+                  and .head.repo.full_name == .base.repo.full_name) | .head.sha'
+            else
+              gh pr view "$PR_NUMBER" -R "$GITHUB_REPOSITORY" --json state,headRefOid --jq 'select(.state=="OPEN") | .headRefOid'
+            fi
+          }
           head=$(read_pr)
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run && "$head" != "$expected_head" ]]; then
+            echo "PR is stale, closed, draft, or outside the automatic scope; skipping."
+            exit 0
+          fi
           [[ "$head" =~ ^[a-f0-9]{40}$ ]] || { echo "::error::PR is not open"; exit 1; }
           umask 077
           gh pr diff "$PR_NUMBER" -R "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/glm-review.diff"
@@ -34,11 +96,14 @@ jobs:
           size=$(wc -c < "$RUNNER_TEMP/glm-review.diff")
           (( size > 0 && size <= 262144 )) || { echo "::error::Empty diff or above the 256 KiB pilot limit"; exit 1; }
           printf '%s\n' "$head" > "$RUNNER_TEMP/glm-review.head"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
 
       - name: Install pinned Claude Code CLI
+        if: steps.diff.outputs.ready == 'true'
         run: npm install --prefix "$RUNNER_TEMP/glm-cli" --no-audit --no-fund @anthropic-ai/claude-code@2.1.285
 
       - name: Review the diff with Z.ai, without tools
+        if: steps.diff.outputs.ready == 'true'
         env:
           ANTHROPIC_AUTH_TOKEN: ${{ secrets.ZAI_API_KEY }}
           ANTHROPIC_BASE_URL: https://api.z.ai/api/anthropic
@@ -94,3 +159,4 @@ jobs:
               for line in result[:20000].splitlines():
                   stream.write("    " + line + "\n")
           PY
+
