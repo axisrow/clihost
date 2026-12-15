@@ -16,6 +16,8 @@ Design notes tied to the approved plan (37-quizzical-storm.md):
   so the interval is not billed) and rejection of non-positive ``dt``.
 * A stopped container writes ``running: false`` samples: those seconds are not
   counted as billable *running* hours, but disk (rootfs/image) is still tracked.
+* The same samples yield two views: ``aggregate`` rolls containers up per app,
+  ``aggregate_per_container`` keeps one row per container (#133).
 * stdlib only — no third-party deps (matches the repo-wide Python convention).
 """
 
@@ -225,12 +227,102 @@ def iter_samples(lines):
             yield obj
 
 
+def _grouped_samples(samples):
+    """Group samples into ``{app: {container: [(epoch, sample), …]}}``.
+
+    Each container's list is time-ordered. Grouping is by app, then by container
+    within the app. Integration is per-container (so consecutive samples of the
+    SAME container bound a real interval); an app with several web.N instances
+    sums each container's contribution. Grouping only by app would fabricate
+    bogus intervals between interleaved samples of different containers. A
+    sample without ``container`` is attributed to a container named after its
+    app.
+    """
+    by_app = {}
+    for sample in samples:
+        app = sample.get("app")
+        if not app:
+            continue
+        epoch = parse_ts(sample.get("ts"))
+        if epoch is None:
+            continue
+        container = sample.get("container") or app
+        by_app.setdefault(app, {}).setdefault(container, []).append((epoch, sample))
+    for containers in by_app.values():
+        for entries in containers.values():
+            entries.sort(key=lambda item: item[0])
+    return by_app
+
+
+def _gap_threshold(interval_seconds):
+    if not interval_seconds or interval_seconds <= 0:
+        interval_seconds = DEFAULT_INTERVAL_SECONDS
+    return GAP_INTERVAL_MULTIPLE * interval_seconds
+
+
+def _build_row(entry_lists, gap_threshold):
+    """Metrics of one billing unit — a single container or a whole app.
+
+    ``entry_lists`` holds the time-ordered samples of each container in the
+    unit. Intervals are integrated per container (left-Riemann: attributed to
+    the previous sample's state) and summed in list order. Disk is a
+    point-in-time size, not an integral: the sum of each container's newest
+    sample, still tracked while that container is stopped.
+    """
+    running_seconds = billed_seconds = cpu_core_seconds = mem_byte_seconds = 0.0
+    for entries in entry_lists:
+        for (prev_epoch, prev_sample), (epoch, _sample) in zip(entries, entries[1:]):
+            dt = epoch - prev_epoch
+            if dt <= 0:
+                continue
+            if dt > gap_threshold:
+                # Collector/server was down across this interval; don't bill it.
+                continue
+            # Left-Riemann: attribute the interval to the previous sample's state.
+            billed_seconds += dt
+            if prev_sample.get("running"):
+                running_seconds += dt
+                cpu = parse_cpu_perc(prev_sample.get("cpu_perc"))
+                cpu_core_seconds += (cpu / 100.0) * dt
+                mem_byte_seconds += int(prev_sample.get("mem_bytes") or 0) * dt
+
+    last_rootfs = last_image = 0
+    last_ts = None
+    last_ts_epoch = None
+    for entries in entry_lists:
+        epoch, sample = entries[-1]
+        last_rootfs += int(sample.get("rootfs_bytes") or 0)
+        last_image += int(sample.get("image_bytes") or 0)
+        if last_ts_epoch is None or epoch >= last_ts_epoch:
+            last_ts_epoch = epoch
+            last_ts = sample.get("ts")
+
+    running_hours = running_seconds / 3600.0
+    billed_hours = billed_seconds / 3600.0
+    cpu_core_hours = cpu_core_seconds / 3600.0
+    mem_byte_hours = mem_byte_seconds / 3600.0
+    return {
+        "running_hours": running_hours,
+        "billed_hours": billed_hours,
+        "uptime_pct": (100.0 * running_seconds / billed_seconds) if billed_seconds > 0 else 0.0,
+        "cpu_core_hours": cpu_core_hours,
+        "avg_cpu_cores": (cpu_core_seconds / running_seconds) if running_seconds > 0 else 0.0,
+        "mem_byte_hours": mem_byte_hours,
+        "avg_mem_bytes": (mem_byte_seconds / running_seconds) if running_seconds > 0 else 0.0,
+        "last_rootfs_bytes": last_rootfs,
+        "last_image_bytes": last_image,
+        "last_ts": last_ts,
+        "sample_count": sum(len(entries) for entries in entry_lists),
+    }
+
+
 def aggregate(samples, interval_seconds=DEFAULT_INTERVAL_SECONDS):
     """Aggregate per-container samples into billable rows keyed by app.
 
     ``samples`` is an iterable of dicts as written by ``collect`` (see
     ``clihost-billing.sh``). Returns a list of row dicts, one per app, sorted by
-    app name. Each row carries:
+    app name — the rollup of ``aggregate_per_container`` over each app's
+    containers. Each row carries:
 
     * ``app``
     * ``running_hours``      — billed running container-hours (left-Riemann,
@@ -253,94 +345,35 @@ def aggregate(samples, interval_seconds=DEFAULT_INTERVAL_SECONDS):
     ``dt`` above it (server down / collector stopped) is excluded from billed
     time, as is any non-positive ``dt`` (clock skew / duplicate sample).
     """
-    if not interval_seconds or interval_seconds <= 0:
-        interval_seconds = DEFAULT_INTERVAL_SECONDS
-    gap_threshold = GAP_INTERVAL_MULTIPLE * interval_seconds
-
-    # Group samples first by app, then by container within the app. Integration
-    # is per-container (so consecutive samples of the SAME container bound a real
-    # interval); an app with several web.N instances sums each container's
-    # contribution. Grouping only by app would fabricate bogus intervals between
-    # interleaved samples of different containers.
-    by_app = {}
-    for sample in samples:
-        app = sample.get("app")
-        if not app:
-            continue
-        epoch = parse_ts(sample.get("ts"))
-        if epoch is None:
-            continue
-        container = sample.get("container") or app
-        by_app.setdefault(app, {}).setdefault(container, []).append((epoch, sample))
-
+    gap_threshold = _gap_threshold(interval_seconds)
     rows = []
-    for app in sorted(by_app):
-        running_seconds = 0.0
-        billed_seconds = 0.0
-        cpu_core_seconds = 0.0
-        mem_byte_seconds = 0.0
-        # Disk is a point-in-time size, not an integral: track the newest sample
-        # per container and sum the latest per-container sizes for the app.
-        last_rootfs_by_container = {}
-        last_image_by_container = {}
-        last_ts = None
-        last_ts_epoch = None
-        sample_count = 0
+    for app, containers in sorted(_grouped_samples(samples).items()):
+        entry_lists = [containers[container] for container in sorted(containers)]
+        rows.append({"app": app, **_build_row(entry_lists, gap_threshold)})
+    return rows
 
-        for container in sorted(by_app[app]):
-            entries = sorted(by_app[app][container], key=lambda item: item[0])
-            sample_count += len(entries)
 
-            for idx, (epoch, sample) in enumerate(entries):
-                if last_ts_epoch is None or epoch >= last_ts_epoch:
-                    last_ts_epoch = epoch
-                    last_ts = sample.get("ts")
-                rootfs = int(sample.get("rootfs_bytes") or 0)
-                image = int(sample.get("image_bytes") or 0)
-                last_rootfs_by_container[container] = rootfs
-                last_image_by_container[container] = image
+def aggregate_per_container(samples, interval_seconds=DEFAULT_INTERVAL_SECONDS):
+    """Aggregate the same samples into billable rows keyed by container (#133).
 
-                if idx == 0:
-                    continue
-                prev_epoch, prev_sample = entries[idx - 1]
-                dt = epoch - prev_epoch
-                if dt <= 0:
-                    continue
-                if dt > gap_threshold:
-                    # Collector/server was down across this interval; don't bill it.
-                    continue
-                # Left-Riemann: attribute the interval to the previous sample's state.
-                billed_seconds += dt
-                if prev_sample.get("running"):
-                    running_seconds += dt
-                    cpu = parse_cpu_perc(prev_sample.get("cpu_perc"))
-                    cpu_core_seconds += (cpu / 100.0) * dt
-                    mem_byte_seconds += int(prev_sample.get("mem_bytes") or 0) * dt
-
-        last_rootfs = sum(last_rootfs_by_container.values())
-        last_image = sum(last_image_by_container.values())
-        running_hours = running_seconds / 3600.0
-        billed_hours = billed_seconds / 3600.0
-        cpu_core_hours = cpu_core_seconds / 3600.0
-        mem_byte_hours = mem_byte_seconds / 3600.0
-        uptime_pct = (100.0 * running_seconds / billed_seconds) if billed_seconds > 0 else 0.0
-        avg_cpu_cores = (cpu_core_seconds / running_seconds) if running_seconds > 0 else 0.0
-        avg_mem_bytes = (mem_byte_seconds / running_seconds) if running_seconds > 0 else 0.0
-
-        rows.append({
-            "app": app,
-            "running_hours": running_hours,
-            "billed_hours": billed_hours,
-            "uptime_pct": uptime_pct,
-            "cpu_core_hours": cpu_core_hours,
-            "avg_cpu_cores": avg_cpu_cores,
-            "mem_byte_hours": mem_byte_hours,
-            "avg_mem_bytes": avg_mem_bytes,
-            "last_rootfs_bytes": last_rootfs,
-            "last_image_bytes": last_image,
-            "last_ts": last_ts,
-            "sample_count": sample_count,
-        })
+    Each row is one container: the ``aggregate`` row fields plus ``container``,
+    sorted by app, then container name. A container is identified by its name
+    (samples carry no ID), so a redeployed ``app.web.1`` keeps accumulating on
+    the same row, as it always has in the per-app report. Integration and gap
+    rules are those of ``aggregate``, applied per container — a gap or a
+    stopped stretch in one instance never touches another. For every additive
+    metric (``running_hours``, ``billed_hours``, ``cpu_core_hours``,
+    ``mem_byte_hours``, ``last_rootfs_bytes``, ``last_image_bytes``,
+    ``sample_count``) the rows of an app sum to that app's ``aggregate`` row
+    (floating-point tolerance); ``uptime_pct`` and the averages are each
+    container's own.
+    """
+    gap_threshold = _gap_threshold(interval_seconds)
+    rows = []
+    for app, containers in sorted(_grouped_samples(samples).items()):
+        for container in sorted(containers):
+            rows.append({"app": app, "container": container,
+                         **_build_row([containers[container]], gap_threshold)})
     return rows
 
 
@@ -403,18 +436,26 @@ def _format_cost(cost):
     return "%.2f" % cost
 
 
-def format_report_table(rows):
+def format_report_table(rows, per_container=False):
     """Render aggregated (+ rated) rows as a fixed-width text table.
 
     Columns: app / avg CPU (cores) / avg mem / disk (image+rootfs) / container-
     hours / uptime% / COST. COST is an em dash until a rates.json exists.
+
+    ``per_container=True`` renders rows from ``aggregate_per_container`` with a
+    leading CONTAINER column, one line per container; the default keeps the
+    per-app layout.
     """
-    headers = ["APP", "AVG CPU", "AVG MEM", "DISK", "CONT-HRS", "UPTIME%", "COST"]
+    names_headers = ["CONTAINER", "APP"] if per_container else ["APP"]
+    headers = names_headers + ["AVG CPU", "AVG MEM", "DISK", "CONT-HRS", "UPTIME%", "COST"]
     table = []
     for row in rows:
+        if per_container:
+            names = [str(row.get("container", "")), str(row.get("app", ""))]
+        else:
+            names = [str(row.get("app", ""))]
         disk = row.get("last_image_bytes", 0) + row.get("last_rootfs_bytes", 0)
-        table.append([
-            str(row.get("app", "")),
+        table.append(names + [
             "%.3f" % row.get("avg_cpu_cores", 0.0),
             _human_bytes(row.get("avg_mem_bytes", 0.0)),
             _human_bytes(disk),

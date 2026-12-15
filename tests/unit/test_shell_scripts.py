@@ -3031,6 +3031,166 @@ class TestClihostBillingScript(unittest.TestCase):
             self.assertEqual(out.returncode, 0, out.stderr)
             self.assertIn("no samples yet", out.stderr)
 
+    # --- per-container report (issue #133) --------------------------------- #
+
+    # (time, container, running, cpu_perc, mem_bytes, rootfs_bytes, image_bytes)
+    # on the 5-min cadence of a 2026-07-09 store. clihost-axisrow runs two
+    # instances — web.1 is stopped at 12:10, web.2 has a collector gap 12:05 ->
+    # 12:20 (dt > 2.5 x interval) — and clihost-work1nw runs one.
+    INSTANCES = (
+        ("12:00:00", "clihost-axisrow.web.1", True, "100.00%", 1073741824, 1000, 1000),
+        ("12:05:00", "clihost-axisrow.web.1", True, "100.00%", 1073741824, 1500, 1000),
+        ("12:10:00", "clihost-axisrow.web.1", False, 0.0, 0, 1500, 1000),
+        ("12:15:00", "clihost-axisrow.web.1", True, "100.00%", 1073741824, 2000, 1000),
+        ("12:20:00", "clihost-axisrow.web.1", True, "100.00%", 1073741824, 2000, 1000),
+        ("12:25:00", "clihost-axisrow.web.1", True, "100.00%", 1073741824, 2000, 1000),
+        ("12:00:00", "clihost-axisrow.web.2", True, "50.00%", 2147483648, 500, 2000),
+        ("12:05:00", "clihost-axisrow.web.2", True, "50.00%", 2147483648, 500, 2000),
+        ("12:20:00", "clihost-axisrow.web.2", True, "50.00%", 2147483648, 700, 2000),
+        ("12:25:00", "clihost-axisrow.web.2", True, "50.00%", 2147483648, 700, 2000),
+        ("12:00:00", "clihost-work1nw.web.1", True, "25.00%", 536870912, 300, 700),
+        ("12:05:00", "clihost-work1nw.web.1", False, 0.0, 0, 300, 700),
+        ("12:10:00", "clihost-work1nw.web.1", False, 0.0, 0, 300, 700),
+        ("12:15:00", "clihost-work1nw.web.1", True, "25.00%", 536870912, 300, 700),
+        ("12:20:00", "clihost-work1nw.web.1", False, 0.0, 0, 300, 700),
+        ("12:25:00", "clihost-work1nw.web.1", False, 0.0, 0, 300, 700),
+    )
+
+    def _write_instance_samples(self, billing_dir):
+        self._write_samples(billing_dir, [
+            json.dumps({
+                "ts": "2026-07-09T%sZ" % time,
+                "app": container.split(".")[0],
+                "container": container,
+                "running": running,
+                "cpu_perc": cpu,
+                "mem_bytes": mem_bytes,
+                "rootfs_bytes": rootfs,
+                "image_bytes": image,
+            })
+            for time, container, running, cpu, mem_bytes, rootfs, image
+            in self.INSTANCES
+        ] + ['{"ts":"2026-07-09T12:30:00Z","app":"clihost-axisrow"'])  # torn line
+
+    # Default per-app output on that store, captured from the implementation
+    # before --per-container existed: existing cron jobs and scripts parse it,
+    # so it must not change.
+    PER_APP_TABLE = (
+        "APP              AVG CPU  AVG MEM   DISK    CONT-HRS  UPTIME%  COST\n"
+        "---------------  -------  --------  ------  --------  -------  ----\n"
+        "clihost-axisrow  0.833    1.3GiB    5.6KiB  0.50      85.7     —\n"
+        "clihost-work1nw  0.250    512.0MiB  1000B   0.17      40.0     —\n"
+    )
+    PER_APP_ROWS = [
+        {"app": "clihost-axisrow", "running_hours": 0.5,
+         "billed_hours": 0.5833333333333334, "uptime_pct": 85.71428571428571,
+         "cpu_core_hours": 0.4166666666666667, "avg_cpu_cores": 0.8333333333333334,
+         "mem_byte_hours": 715827882.6666666, "avg_mem_bytes": 1431655765.3333333,
+         "last_rootfs_bytes": 2700, "last_image_bytes": 3000,
+         "last_ts": "2026-07-09T12:25:00Z", "sample_count": 10, "cost": None},
+        {"app": "clihost-work1nw", "running_hours": 0.16666666666666666,
+         "billed_hours": 0.4166666666666667, "uptime_pct": 40.0,
+         "cpu_core_hours": 0.041666666666666664, "avg_cpu_cores": 0.25,
+         "mem_byte_hours": 89478485.33333333, "avg_mem_bytes": 536870912.0,
+         "last_rootfs_bytes": 300, "last_image_bytes": 700,
+         "last_ts": "2026-07-09T12:25:00Z", "sample_count": 6, "cost": None},
+    ]
+    PER_CONTAINER_TABLE = (
+        "CONTAINER              APP              AVG CPU  AVG MEM   DISK    "
+        "CONT-HRS  UPTIME%  COST\n"
+        "---------------------  ---------------  -------  --------  ------  "
+        "--------  -------  ----\n"
+        "clihost-axisrow.web.1  clihost-axisrow  1.000    1.0GiB    2.9KiB  "
+        "0.33      80.0     —\n"
+        "clihost-axisrow.web.2  clihost-axisrow  0.500    2.0GiB    2.6KiB  "
+        "0.17      100.0    —\n"
+        "clihost-work1nw.web.1  clihost-work1nw  0.250    512.0MiB  1000B   "
+        "0.17      40.0     —\n"
+    )
+
+    def test_report_default_per_app_output_is_unchanged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            billing_dir = pathlib.Path(tmp)
+            self._write_instance_samples(billing_dir)
+            out = self._run(["report"], billing_dir)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            self.assertEqual(out.stdout, self.PER_APP_TABLE)
+            payload = json.loads(self._run(["report", "--json"], billing_dir).stdout)
+            self.assertEqual(payload["rows"], self.PER_APP_ROWS)
+            # `raw` stays the alias of the default (per-app) `report --json`.
+            payload_raw = json.loads(self._run(["raw"], billing_dir).stdout)
+            self.assertEqual(payload_raw["rows"], self.PER_APP_ROWS)
+
+    def test_report_per_container_prints_one_line_per_instance(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            billing_dir = pathlib.Path(tmp)
+            self._write_instance_samples(billing_dir)
+            out = self._run(["report", "--per-container"], billing_dir)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            # Two instances of clihost-axisrow -> two lines with their own
+            # metrics (the per-app row averages them into 0.833 cores).
+            self.assertEqual(out.stdout, self.PER_CONTAINER_TABLE)
+            # The stale-collector warning applies to this view as well.
+            self.assertIn("collector likely not running", out.stderr)
+
+    def test_report_json_per_container_and_raw_alias(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            billing_dir = pathlib.Path(tmp)
+            self._write_instance_samples(billing_dir)
+            out = self._run(["report", "--json", "--per-container"], billing_dir)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            payload = json.loads(out.stdout)
+            payload_raw = json.loads(
+                self._run(["raw", "--per-container"], billing_dir).stdout)
+            # The warning text carries a live age; the rows are the contract.
+            self.assertEqual(payload_raw["rows"], payload["rows"])
+            self.assertIn("collector likely not running", payload["warning"])
+            rows = payload["rows"]
+            self.assertEqual([(row["app"], row["container"]) for row in rows], [
+                ("clihost-axisrow", "clihost-axisrow.web.1"),
+                ("clihost-axisrow", "clihost-axisrow.web.2"),
+                ("clihost-work1nw", "clihost-work1nw.web.1"),
+            ])
+            by_container = {row["container"]: row for row in rows}
+            web1 = by_container["clihost-axisrow.web.1"]
+            web2 = by_container["clihost-axisrow.web.2"]
+            # web.1: 25 min billed, 20 min running — the stopped stretch
+            # 12:10 -> 12:15 is billed but not running.
+            self.assertAlmostEqual(web1["billed_hours"], 25 / 60.0, places=9)
+            self.assertAlmostEqual(web1["running_hours"], 20 / 60.0, places=9)
+            self.assertAlmostEqual(web1["uptime_pct"], 80.0, places=9)
+            # web.2: the 12:05 -> 12:20 collector gap is not billed at all.
+            self.assertAlmostEqual(web2["billed_hours"], 10 / 60.0, places=9)
+            self.assertAlmostEqual(web2["running_hours"], 10 / 60.0, places=9)
+            # Additive metrics of an app's containers sum to its per-app row.
+            for app_row in self.PER_APP_ROWS:
+                container_rows = [row for row in rows if row["app"] == app_row["app"]]
+                for key in ("running_hours", "billed_hours", "cpu_core_hours",
+                            "mem_byte_hours"):
+                    self.assertAlmostEqual(
+                        sum(row[key] for row in container_rows),
+                        app_row[key], places=9)
+                for key in ("last_rootfs_bytes", "last_image_bytes", "sample_count"):
+                    self.assertEqual(
+                        sum(row[key] for row in container_rows), app_row[key])
+
+    def test_report_per_container_no_samples_is_graceful(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = self._run(["report", "--per-container"], pathlib.Path(tmp))
+            self.assertEqual(out.returncode, 0, out.stderr)
+            self.assertIn("no samples yet", out.stderr)
+            out_raw = self._run(["raw", "--per-container"], pathlib.Path(tmp))
+            self.assertEqual(out_raw.returncode, 0, out_raw.stderr)
+            self.assertEqual(out_raw.stdout, "[]\n")
+
+    def test_raw_still_accepts_only_the_per_container_flag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for args in (["raw", "bogus"], ["raw", "--json"],
+                         ["raw", "--per-container", "extra"]):
+                out = self._run(args, pathlib.Path(tmp))
+                self.assertEqual(out.returncode, 1, out.stderr)
+                self.assertIn("raw accepts only --per-container", out.stderr)
+
     def _make_fake_docker(self, tmp_path):
         # A fake `docker` that answers stats/ps/inspect for two clihost apps.
         fake_docker = tmp_path / "docker"
