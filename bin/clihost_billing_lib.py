@@ -357,10 +357,12 @@ def aggregate_per_container(samples, interval_seconds=DEFAULT_INTERVAL_SECONDS):
     """Aggregate the same samples into billable rows keyed by container (#133).
 
     Each row is one container: the ``aggregate`` row fields plus ``container``,
-    sorted by app, then container name. Integration and gap rules are those of
-    ``aggregate``, applied per container — a gap or a stopped stretch in one
-    instance never touches another. For every additive metric
-    (``running_hours``, ``billed_hours``, ``cpu_core_hours``,
+    sorted by app, then container name. A container is identified by its name
+    (samples carry no ID), so a redeployed ``app.web.1`` keeps accumulating on
+    the same row, as it always has in the per-app report. Integration and gap
+    rules are those of ``aggregate``, applied per container — a gap or a
+    stopped stretch in one instance never touches another. For every additive
+    metric (``running_hours``, ``billed_hours``, ``cpu_core_hours``,
     ``mem_byte_hours``, ``last_rootfs_bytes``, ``last_image_bytes``,
     ``sample_count``) the rows of an app sum to that app's ``aggregate`` row
     (floating-point tolerance); ``uptime_pct`` and the averages are each

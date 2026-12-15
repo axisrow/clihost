@@ -14,7 +14,8 @@ set -euo pipefail
 #   cron-line   print ready-to-paste collector and orphan-GC crontab lines.
 #   report      render an aggregated usage table (per app; --per-container
 #               gives one row per container, issue #133).
-#   raw         emit aggregated rows as JSON (machine-readable).
+#   raw         emit aggregated rows as JSON (machine-readable); the alias of
+#               report --json, with or without --per-container.
 #   diagnose    inspect the current container state and print a verdict.
 #   restart     safely restart one clihost app (dry-run by default).
 #   gc-mounts   remove app storage after 30 days continuously orphaned.
