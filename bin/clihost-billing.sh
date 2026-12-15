@@ -12,7 +12,8 @@ set -euo pipefail
 # Subcommands (PR1 + PR2 — accounting + report):
 #   collect     take one sample of every clihost-* container (cron-driven).
 #   cron-line   print ready-to-paste collector and orphan-GC crontab lines.
-#   report      render an aggregated usage table (per app).
+#   report      render an aggregated usage table (per app; --per-container
+#               gives one row per container, issue #133).
 #   raw         emit aggregated rows as JSON (machine-readable).
 #   diagnose    inspect the current container state and print a verdict.
 #   restart     safely restart one clihost app (dry-run by default).
@@ -58,8 +59,11 @@ usage() {
 Usage:
   clihost-billing.sh collect            take one sample of all clihost-* containers
   clihost-billing.sh cron-line          print collector and orphan-GC crontab lines
-  clihost-billing.sh report [--json]    aggregated usage table (per app)
-  clihost-billing.sh raw                aggregated rows as JSON (alias for report --json)
+  clihost-billing.sh report [--json] [--per-container]
+                                        aggregated usage table (per app;
+                                        --per-container: one row per container)
+  clihost-billing.sh raw [--per-container]
+                                        aggregated rows as JSON (alias for report --json)
   clihost-billing.sh diagnose [--app] APP
                                             inspect APP.web.1 (read-only)
   clihost-billing.sh restart APP [--apply] [--yes]
@@ -315,9 +319,11 @@ list_sample_files() {
 
 cmd_report() {
   local want_json="false"
+  local per_container="false"
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --json) want_json="true"; shift ;;
+      --per-container) per_container="true"; shift ;;
       --) shift; break ;;
       -*) die "unknown option: $1" ;;
       *) die "report takes no operands" ;;
@@ -337,6 +343,7 @@ cmd_report() {
   fi
 
   CLIHOST_WANT_JSON="${want_json}" \
+  CLIHOST_PER_CONTAINER="${per_container}" \
   CLIHOST_INTERVAL="${CLIHOST_BILLING_INTERVAL}" \
   CLIHOST_LAST_COLLECT="${LAST_COLLECT_FILE}" \
   CLIHOST_BILLING_LIB="${BILLING_LIB}" \
@@ -352,6 +359,7 @@ sys.path.insert(0, os.path.dirname(lib_path))
 import clihost_billing_lib as lib  # noqa: E402
 
 want_json = os.environ.get("CLIHOST_WANT_JSON") == "true"
+per_container = os.environ.get("CLIHOST_PER_CONTAINER") == "true"
 interval = int(os.environ.get("CLIHOST_INTERVAL") or lib.DEFAULT_INTERVAL_SECONDS)
 
 samples = []
@@ -366,7 +374,10 @@ for path in os.environ.get("CLIHOST_SAMPLE_FILES", "").splitlines():
     except OSError:
         continue
 
-rows = lib.aggregate(samples, interval_seconds=interval)
+if per_container:
+    rows = lib.aggregate_per_container(samples, interval_seconds=interval)
+else:
+    rows = lib.aggregate(samples, interval_seconds=interval)
 rows = lib.apply_rates(rows, rates=None)  # stage-2 hook: no rates.json yet.
 
 # Warn if the newest sample is older than 2x the interval (collector likely
@@ -386,7 +397,7 @@ if newest is not None:
 if want_json:
     print(json.dumps({"rows": rows, "warning": warning}, indent=2, sort_keys=True))
 else:
-    print(lib.format_report_table(rows))
+    print(lib.format_report_table(rows, per_container=per_container))
     if warning:
         sys.stderr.write("WARNING: %s\n" % warning)
 PY
@@ -879,8 +890,11 @@ main() {
       ;;
     raw)
       shift
-      [ "$#" -eq 0 ] || die "raw accepts no arguments"
-      cmd_report --json
+      case "$#:${1:-}" in
+        0:) cmd_report --json ;;
+        1:--per-container) cmd_report --json --per-container ;;
+        *) die "raw accepts only --per-container" ;;
+      esac
       ;;
     diagnose)
       shift

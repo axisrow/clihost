@@ -322,8 +322,8 @@ static+end-to-end checks in `tests/unit/test_shell_scripts.py`). No `jq`/`sqlite
 |---|---|
 | `collect` | Sample every `clihost-*` container once (cron-driven). Idempotent, `flock`-serialized, appends JSONL. |
 | `cron-line` | Print ready-to-paste collector and daily orphan-GC lines — the operator installs them manually (`crontab -e` as `dokku`; we never auto-install into a crontab, no sudo). |
-| `report [--json]` | Aggregated usage table per app (avg CPU cores / avg mem / disk / container-hours / uptime% / COST). |
-| `raw` | Alias for `report --json` (machine-readable). |
+| `report [--json] [--per-container]` | Aggregated usage table per app (avg CPU cores / avg mem / disk / container-hours / uptime% / COST). `--per-container` (issue #133) gives one row per container — a leading `CONTAINER` column in text, a `container` field in JSON — with the same metrics and gap rules; the additive metrics of an app's containers sum to its per-app row. |
+| `raw [--per-container]` | Alias for `report --json` (machine-readable). |
 | `diagnose [--app] APP` | Read-only container health evidence and a compact verdict. |
 | `restart APP [--apply] [--yes]` | Safe app restart; dry-run by default and non-TTY apply requires `--yes`. |
 | `gc-mounts [--apply] [--yes]` | Track legacy `clihost-*` storage directories and delete only after 30 days continuously orphaned; dry-run by default. |

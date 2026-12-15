@@ -7,6 +7,7 @@ stage-2 rates hook / table formatting.
 """
 import datetime
 import pathlib
+import re
 import sys
 import unittest
 
@@ -199,6 +200,99 @@ class TestAggregate(unittest.TestCase):
         self.assertEqual(lib.aggregate([]), [])
 
 
+class TestAggregatePerContainer(unittest.TestCase):
+    # Issue #133: clihost-a runs two instances side by side, clihost-b one.
+    # web.1 is stopped at :10; web.2 has a duplicate sample at :05 and a
+    # 20-min collector gap (:05 -> :25, dt > 2.5 x interval).
+    SAMPLES = [
+        sample("clihost-a", 0, cpu="100.00%", mem_bytes=1024 ** 3, rootfs=100,
+               container="clihost-a.web.1"),
+        sample("clihost-a", 5, cpu="100.00%", mem_bytes=1024 ** 3, rootfs=150,
+               container="clihost-a.web.1"),
+        sample("clihost-a", 10, running=False, cpu="0.00%", mem_bytes=0, rootfs=150,
+               container="clihost-a.web.1"),
+        sample("clihost-a", 15, cpu="100.00%", mem_bytes=1024 ** 3, rootfs=150,
+               container="clihost-a.web.1"),
+        sample("clihost-a", 0, cpu="50.00%", mem_bytes=2 * 1024 ** 3, rootfs=200,
+               container="clihost-a.web.2"),
+        sample("clihost-a", 5, cpu="50.00%", mem_bytes=2 * 1024 ** 3, rootfs=200,
+               container="clihost-a.web.2"),
+        sample("clihost-a", 5, cpu="50.00%", mem_bytes=2 * 1024 ** 3, rootfs=200,
+               container="clihost-a.web.2"),   # dt == 0 -> skipped
+        sample("clihost-a", 25, cpu="50.00%", mem_bytes=2 * 1024 ** 3, rootfs=200,
+               container="clihost-a.web.2"),   # 20-min gap -> excluded
+        sample("clihost-a", 30, cpu="50.00%", mem_bytes=2 * 1024 ** 3, rootfs=200,
+               container="clihost-a.web.2"),
+        sample("clihost-b", 0, cpu="25.00%"),   # default container: clihost-b.web.1
+        sample("clihost-b", 5, cpu="25.00%"),
+    ]
+
+    def setUp(self):
+        self.rows = lib.aggregate_per_container(self.SAMPLES, interval_seconds=300)
+        self.by_container = {row["container"]: row for row in self.rows}
+
+    def test_one_row_per_container_sorted_by_app_then_container(self):
+        self.assertEqual([(row["app"], row["container"]) for row in self.rows], [
+            ("clihost-a", "clihost-a.web.1"),
+            ("clihost-a", "clihost-a.web.2"),
+            ("clihost-b", "clihost-b.web.1"),
+        ])
+
+    def test_two_instances_keep_their_own_metrics(self):
+        web1 = self.by_container["clihost-a.web.1"]
+        web2 = self.by_container["clihost-a.web.2"]
+        self.assertAlmostEqual(web1["avg_cpu_cores"], 1.0, places=6)
+        self.assertAlmostEqual(web2["avg_cpu_cores"], 0.5, places=6)
+        self.assertAlmostEqual(web1["avg_mem_bytes"], float(1024 ** 3), places=1)
+        self.assertAlmostEqual(web2["avg_mem_bytes"], 2.0 * 1024 ** 3, places=1)
+        self.assertEqual(web1["last_rootfs_bytes"], 150)
+        self.assertEqual(web2["last_rootfs_bytes"], 200)
+        self.assertEqual((web1["sample_count"], web2["sample_count"]), (4, 5))
+        self.assertEqual((web1["last_ts"], web2["last_ts"]), (ts(15), ts(30)))
+        # The per-app row averages both instances together (0.75 cores) — the
+        # very information the per-container view restores.
+        app_row = lib.aggregate(self.SAMPLES, interval_seconds=300)[0]
+        self.assertAlmostEqual(app_row["avg_cpu_cores"], 0.75, places=6)
+
+    def test_additive_metrics_sum_to_per_app_row(self):
+        app_rows = {row["app"]: row
+                    for row in lib.aggregate(self.SAMPLES, interval_seconds=300)}
+        self.assertEqual(set(self.rows[0]) - set(app_rows["clihost-a"]), {"container"})
+        for app, app_row in app_rows.items():
+            container_rows = [row for row in self.rows if row["app"] == app]
+            for key in ("running_hours", "billed_hours", "cpu_core_hours",
+                        "mem_byte_hours"):
+                self.assertAlmostEqual(
+                    sum(row[key] for row in container_rows), app_row[key], places=9)
+            for key in ("last_rootfs_bytes", "last_image_bytes", "sample_count"):
+                self.assertEqual(
+                    sum(row[key] for row in container_rows), app_row[key])
+            self.assertEqual(
+                max(row["last_ts"] for row in container_rows), app_row["last_ts"])
+
+    def test_gap_and_non_positive_dt_apply_per_container(self):
+        # web.2: the duplicate at :05 (dt == 0) and the 20-min gap (:05 -> :25)
+        # are not billed; only :00 -> :05 and :25 -> :30 are.
+        web2 = self.by_container["clihost-a.web.2"]
+        self.assertAlmostEqual(web2["running_hours"], 10 / 60.0, places=6)
+        self.assertAlmostEqual(web2["billed_hours"], 10 / 60.0, places=6)
+        # web.1's own samples are continuous, so its neighbour's gap leaves it
+        # intact.
+        web1 = self.by_container["clihost-a.web.1"]
+        self.assertAlmostEqual(web1["billed_hours"], 15 / 60.0, places=6)
+
+    def test_stopped_container_is_billed_but_not_running(self):
+        # The interval whose left sample is stopped (:10 -> :15) counts towards
+        # billed_hours and the uptime denominator, not towards running_hours.
+        web1 = self.by_container["clihost-a.web.1"]
+        self.assertAlmostEqual(web1["billed_hours"], 15 / 60.0, places=6)
+        self.assertAlmostEqual(web1["running_hours"], 10 / 60.0, places=6)
+        self.assertAlmostEqual(web1["uptime_pct"], 200 / 3.0, places=6)
+
+    def test_empty_input(self):
+        self.assertEqual(lib.aggregate_per_container([]), [])
+
+
 class TestIterSamples(unittest.TestCase):
     def test_torn_jsonl_line_is_skipped(self):
         lines = [
@@ -266,6 +360,48 @@ class TestFormatReportTable(unittest.TestCase):
         # Header line + separator line, no data rows.
         self.assertEqual(len(table.splitlines()), 2)
         self.assertIn("APP", table)
+
+    def test_per_container_table_has_one_line_per_container(self):
+        rows = lib.aggregate_per_container(
+            TestAggregatePerContainer.SAMPLES, interval_seconds=300)
+        lib.apply_rates(rows, rates=None)
+        lines = lib.format_report_table(rows, per_container=True).splitlines()
+        # Header, separator, three containers.
+        self.assertEqual(len(lines), 5)
+        # Column headers keep their inner space ("AVG CPU"): split on the
+        # two-space column gap, not on every whitespace run.
+        self.assertEqual(re.split(r"\s{2,}", lines[0]),
+                         ["CONTAINER", "APP", "AVG CPU", "AVG MEM", "DISK",
+                          "CONT-HRS", "UPTIME%", "COST"])
+        # Each line: container, app, then the same cells as the per-app table.
+        # Disk is image + the newest rootfs of that container alone.
+        self.assertEqual([line.split() for line in lines[2:]], [
+            ["clihost-a.web.1", "clihost-a", "1.000", "1.0GiB", "4.3GiB",
+             "0.17", "66.7", "—"],
+            ["clihost-a.web.2", "clihost-a", "0.500", "2.0GiB", "4.3GiB",
+             "0.17", "100.0", "—"],
+            ["clihost-b.web.1", "clihost-b", "0.250", "1.0GiB", "4.3GiB",
+             "0.08", "100.0", "—"],
+        ])
+
+    def test_default_table_keeps_per_app_layout(self):
+        rows = lib.aggregate(TestAggregatePerContainer.SAMPLES, interval_seconds=300)
+        lib.apply_rates(rows, rates=None)
+        lines = lib.format_report_table(rows).splitlines()
+        # Same table as before --per-container existed: APP first, no CONTAINER
+        # column, one line per app.
+        self.assertEqual(len(lines), 4)
+        # Column headers keep their inner space ("AVG CPU"): split on the
+        # two-space column gap, not on every whitespace run.
+        self.assertEqual(re.split(r"\s{2,}", lines[0]),
+                         ["APP", "AVG CPU", "AVG MEM", "DISK", "CONT-HRS",
+                          "UPTIME%", "COST"])
+        # clihost-a is the rollup of both instances: 1.5 GiB average memory and
+        # both containers' disks, which the per-container table splits apart.
+        self.assertEqual([line.split() for line in lines[2:]], [
+            ["clihost-a", "0.750", "1.5GiB", "8.7GiB", "0.33", "80.0", "—"],
+            ["clihost-b", "0.250", "1.0GiB", "4.3GiB", "0.08", "100.0", "—"],
+        ])
 
 
 if __name__ == "__main__":
