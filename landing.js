@@ -2,8 +2,6 @@
 
 const translations = {
   en: {
-    title: "CLIHost — AI CLIs on your own server",
-    description: "Run Claude Code, Codex and other CLIs in Docker on your server. Reconnect to the same web terminal from any device.",
     skip: "Skip to content",
     docs: "Documentation",
     languages: "Language",
@@ -53,8 +51,6 @@ const translations = {
     issues: "Issues"
   },
   "zh-Hans": {
-    title: "CLIHost — 在自己的服务器上运行 AI CLI",
-    description: "在自己的服务器上通过 Docker 运行 Claude Code、Codex 等命令行工具。用任何设备重新连接到同一个网页终端。",
     skip: "跳转到正文",
     docs: "文档",
     languages: "语言",
@@ -106,9 +102,8 @@ const translations = {
 };
 
 const language = document.getElementById("language");
-const description = document.querySelector('meta[name="description"]');
 const labels = document.querySelectorAll("[data-i18n]");
-translations.ru = { title: document.title, description: description.content };
+translations.ru = {};
 for (const label of labels) {
   translations.ru[label.dataset.i18n] = label instanceof HTMLImageElement ? label.alt : label.textContent;
 }
@@ -130,8 +125,6 @@ function switchLanguage(lang) {
   signup.search = "?lang=" + lang;
   dialog.querySelector("a").href = signup.href;
   document.documentElement.lang = lang;
-  document.title = copy.title;
-  description.content = copy.description;
   for (const label of labels) {
     const text = copy[label.dataset.i18n];
     if (label instanceof HTMLImageElement) label.alt = text;
