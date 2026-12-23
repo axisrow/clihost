@@ -1,41 +1,104 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<meta name="description" content="CLIHost — среда для запуска AI CLI в Docker. Самостоятельное размещение и будущая закрытая alpha облачной версии.">
-<title>CLIHost — AI CLI на собственном сервере</title>
-<style>
-:root{color-scheme:dark;--bg:#0e1319;--panel:#172029;--line:#34424f;--muted:#a9bac7;--fg:#f0f5f8;--accent:#86fac5;--deep:#15382c}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:inherit;text-underline-offset:4px}a:focus-visible{outline:2px solid var(--accent);outline-offset:5px;border-radius:4px}.wrap{max-width:1120px;padding:0 32px;margin:auto}header{border-bottom:1px solid var(--line);padding:21px 0}.header-inner{display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:-.03em;text-decoration:none}.mark{width:35px;height:35px;display:grid;place-items:center;background:var(--accent);color:#08231a;border-radius:8px;font:800 21px/1 ui-monospace,monospace}.small-link{color:var(--muted);font-size:14px}.hero{padding:80px 0 56px;display:grid;grid-template-columns:1.2fr .8fr;gap:50px;align-items:center}.eyebrow{font:600 12px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.13em;color:var(--accent);text-transform:uppercase}.hero h1{font-size:clamp(38px,5.5vw,70px);letter-spacing:-.063em;line-height:1.03;margin:15px 0 25px}.hero h1 span{color:var(--accent)}p{color:var(--muted);margin:0 0 18px}.hero p{max-width:575px;font-size:18px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:27px}.button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 19px;border-radius:9px;font-weight:700;font-size:14px;text-decoration:none;border:1px solid var(--line)}.button.primary{background:var(--accent);color:#09241b;border-color:var(--accent)}.button.secondary{color:var(--fg);background:var(--panel)}.button:hover{filter:brightness(1.13)} .hero-visual{min-width:0}.diagram{display:grid;grid-template-columns:1fr .65fr 1fr;align-items:center;gap:7px;margin:0 0 24px;padding:20px 10px 24px;border:1px solid var(--line);border-radius:16px;background:radial-gradient(ellipse at 86% 28%,#174b3a 0,transparent 58%),var(--panel)}.node{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center;color:var(--muted);font-size:11px;line-height:1.25}.node strong{font-weight:600}.node.cloud{color:var(--accent)}.orbit{display:grid;place-items:center;position:relative;width:76px;height:53px}.orbit:after{content:"";position:absolute;inset:-6px;border:1px solid #86fac53d;border-radius:20px;animation:pulse 3s ease-in-out infinite}.connection{height:2px;position:relative;background:repeating-linear-gradient(90deg,#86fac5 0 7px,transparent 7px 12px);margin-top:-17px}.connection:after{content:"";position:absolute;right:0;top:-4px;border:5px solid transparent;border-left:7px solid var(--accent);border-right:0}.connection span{position:absolute;height:8px;width:8px;border-radius:50%;background:#c5ffe4;top:-3px;box-shadow:0 0 12px var(--accent);animation:packet 2.8s linear infinite}.connection i{display:none}@keyframes packet{0%{left:0;opacity:0}15%,80%{opacity:1}100%{left:95%;opacity:0}}@keyframes pulse{0%,100%{opacity:.5;transform:scale(.97)}50%{opacity:1;transform:scale(1.06)}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.connection span,.orbit:after{animation:none}.connection span{left:50%}}.terminal{border:1px solid var(--line);background:#121b22;border-radius:17px;overflow:hidden;box-shadow:0 24px 60px #0005}.terminal-top{padding:12px 16px;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);color:var(--muted);font:12px ui-monospace,monospace}.dot{width:9px;height:9px;background:#627685;border-radius:100%}.dot:first-child{background:var(--accent)}.terminal-top span:last-child{margin-left:auto}.terminal-body{padding:23px;font:14px/1.9 ui-monospace,SFMono-Regular,Consolas,monospace;overflow:auto;white-space:pre}.terminal-body .prompt{color:var(--accent)}.terminal-body .dim{color:var(--muted)}.section-title{font-size:22px;letter-spacing:-.02em;margin:0 0 18px}.cards{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:0 0 58px}.card{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:28px}.label{display:inline-block;font:600 12px/1.3 ui-monospace,monospace;padding:6px 9px;border-radius:5px;color:var(--accent);background:var(--deep);margin-bottom:17px}.label.closed{background:#332c1a;color:#ffe1a3}.card h2{font-size:26px;letter-spacing:-.035em;margin:0 0 12px}.card ul{margin:17px 0 25px;padding-left:19px;color:var(--muted)}.card li{margin:7px 0}.status{border-top:1px solid var(--line);padding:16px 0 0;margin:20px 0 0;font-size:14px}.links{display:flex;gap:18px;flex-wrap:wrap}.links a{color:var(--accent);font-weight:600}.strip{border-top:1px solid var(--line);padding:27px 0 40px;color:var(--muted);display:flex;align-items:flex-start;justify-content:space-between;gap:24px;font-size:14px}.strip p{margin:0}.skip{position:absolute;left:-1000px;top:10px}.skip:focus{left:10px;background:var(--accent);color:#09241b;padding:8px;z-index:10}@media(max-width:820px){.hero{grid-template-columns:1fr;gap:30px;padding:54px 0 42px}.cards{grid-template-columns:1fr}.wrap{padding:0 20px}.hero p{font-size:17px}.strip{flex-direction:column;gap:10px}}@media(max-width:380px){.hero h1{font-size:36px}.wrap{padding:0 16px}.card{padding:20px}.terminal-body{font-size:12px;padding:16px}}
-.hero h1 .hero-normal{color:inherit}.header-right{display:flex;align-items:center;gap:14px}.language-switch{display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:8px}.language-switch button{cursor:pointer;min-height:36px;padding:4px 9px;border-radius:5px;border:0;background:transparent;color:var(--muted);font:600 13px/1 system-ui,sans-serif}.language-switch button[aria-pressed=true]{background:var(--accent);color:#08231a}.language-switch button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}html[lang=zh-Hans] .hero h1{letter-spacing:-.025em}html[lang=en] .hero h1{font-size:clamp(38px,5vw,63px)}@media(max-width:480px){.header-inner{gap:10px}.header-right{gap:8px}.header-right .small-link{display:none}.language-switch button{min-width:37px}.hero h1{overflow-wrap:normal}.brand{font-size:20px}}</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Запускайте Claude Code, Codex и другие CLI в Docker на своём сервере. Возвращайтесь в тот же веб-терминал с любого устройства.">
+  <title>CLIHost — AI CLI на собственном сервере</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<a class="skip" href="#content" data-i18n="skip">Перейти к содержанию</a>
-<header><div class="wrap header-inner"><a class="brand" href="./" aria-label="CLIHost, главная" data-i18n-aria="brand"><span class="mark" aria-hidden="true">&gt;_</span>CLIHost</a><div class="header-right"><nav class="language-switch" aria-label="Язык интерфейса" data-i18n-aria="languages"><button type="button" lang="ru" aria-label="Русский" data-language="ru" aria-pressed="true">RU</button><button type="button" lang="en" aria-label="English" data-language="en" aria-pressed="false">EN</button><button type="button" lang="zh-Hans" aria-label="简体中文" data-language="zh-Hans" aria-pressed="false">简体中文</button></nav><a class="small-link" href="https://github.com/axisrow/clihost">GitHub ↗</a></div></div></header>
-<main id="content" class="wrap">
-<section class="hero" aria-labelledby="headline"><div><div class="eyebrow" data-i18n="eyebrow">AI CLI · Docker · Self-hosted</div><h1 id="headline"><span class="hero-normal" data-i18n="hero1">Вынесите агента</span><br><span class="hero-normal" data-i18n="hero2">с локала</span> <span data-i18n="hero3">в облако.</span></h1><p data-i18n="heroCopy">Закройте ноутбук. Идите в спортзал, проведите время с близкими или займитесь любимым делом. Агент продолжает работу на удаленном сервере.</p><p style="font-size:15px" data-i18n="heroTech">Claude Code, Codex, OpenCode и другие AI CLI в Docker. Управление через веб-терминал; для облачной версии готовится API.</p><div class="actions"><a class="button primary" href="https://github.com/axisrow/clihost" data-i18n="repo">Репозиторий ↗</a><a class="button secondary" href="#cloud">CLIHost Cloud</a></div></div><div class="hero-visual"><div class="diagram" aria-label="Концепция: локальный ноутбук передает работу удаленной Docker-среде" data-i18n-aria="diagram"><div class="node local"><svg viewBox="0 0 64 48" width="64" height="48" aria-hidden="true"><rect x="11" y="5" width="42" height="29" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 39h56l-4 4H8z" fill="currentColor"/><path d="m22 13 7 6-7 6m12-1h9" fill="none" stroke="currentColor" stroke-width="2"/></svg><strong data-i18n="local">Локальный ноутбук</strong></div><div class="connection" aria-hidden="true"><span></span><i></i></div><div class="node cloud"><div class="orbit"><svg viewBox="0 0 64 48" width="64" height="48" aria-hidden="true"><path d="M18 37h30c7 0 12-5 12-12 0-6-4-10-10-11C48 7 42 3 35 3c-9 0-16 5-18 13C9 16 4 21 4 27c0 6 6 10 14 10z" fill="none" stroke="currentColor" stroke-width="2"/><path d="m24 20 7 6-7 6m14 0h8" stroke="currentColor" stroke-width="2.5" fill="none"/></svg></div><strong data-i18n="remote">Удаленный CLIHost</strong></div></div><div class="terminal" aria-label="Пример сборки Docker-образа" data-i18n-aria="terminal"><div class="terminal-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span data-i18n="shell">local / shell</span></div><div class="terminal-body"><span class="dim" data-i18n="build"># Собственный образ CLIHost</span>
-<span class="prompt">$</span> git clone \
-  https://github.com/axisrow/clihost.git
-<span class="prompt">$</span> cd clihost
-<span class="prompt">$</span> docker build -t clihost .
+<body id="top">
+  <a class="skip" href="#content" data-i18n="skip">Перейти к содержанию</a>
+  <header>
+    <nav>
+      <a class="brand" href="#top"><img src="mark.svg" width="36" height="36" alt="">CLIHost</a>
+      <a class="nav-link" href="https://github.com/axisrow/clihost/tree/main/docs">
+        <svg class="compact" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/>
+        </svg>
+        <span data-i18n="docs">Документация</span>
+      </a>
+      <a class="nav-link" href="https://github.com/axisrow/clihost">GitHub
+        <svg class="external" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M3 13 13 3M3 3h10v10"/>
+        </svg>
+      </a>
+      <label class="locale" hidden>
+        <span class="sr-only" data-i18n="languages">Язык интерфейса</span>
+        <select id="language">
+          <option value="ru" lang="ru" aria-label="Русский">RU</option>
+          <option value="en" lang="en" aria-label="English">EN</option>
+          <option value="zh-Hans" lang="zh-Hans" aria-label="简体中文">中文</option>
+        </select>
+      </label>
+    </nav>
+  </header>
 
-<span class="dim" data-i18n="readme"># Инструкции запуска — в README.</span></div></div></div></section>
-<h2 class="section-title" data-i18n="ways">Два способа пользоваться CLIHost</h2>
-<div class="cards">
-<section class="card" aria-labelledby="selfhost"><span class="label" data-i18n="selfLabel">SELF-HOSTED</span><h2 id="selfhost" data-i18n="selfTitle">Самостоятельное развертывание</h2><p data-i18n="selfCopy">Доступный исходный код и запуск на собственном сервере. Вы сами управляете инфраструктурой и учетными данными.</p><ul><li data-i18n="self1">Модульная сборка Docker-образа.</li><li data-i18n="self2">Web-терминал и набор AI CLI.</li><li data-i18n="self3">Документация для установки и эксплуатации.</li></ul><div class="links"><a href="https://github.com/axisrow/clihost#quick-start" data-i18n="start">Быстрый старт ↗</a><a href="https://github.com/axisrow/clihost/tree/main/docs" data-i18n="docs">Документация ↗</a></div></section>
-<section class="card" id="cloud" aria-labelledby="cloudtitle"><span class="label closed" data-i18n="cloudLabel">CLOUD · ALPHA В ПОДГОТОВКЕ</span><h2 id="cloudtitle">CLIHost Cloud</h2><p data-i18n="cloudCopy">Облачная версия CLIHost для тех, кто не хочет содержать собственный сервер.</p><ul><li data-i18n="cloud1">Планируется бесплатная закрытая alpha.</li><li data-i18n="cloud2">Доступ через список ожидания.</li><li data-i18n="cloud3">Планируется вход через GitHub.</li><li data-i18n="cloud4">Планируется управление через API и веб-терминал.</li></ul><p class="status"><strong data-i18n="closed">Набор еще не открыт.</strong><span data-i18n="closedCopy"> Ссылка на список ожидания появится после запуска. Сейчас регистрация недоступна.</span></p></section>
-</div>
-</main>
-<footer><div class="wrap strip"><p data-i18n="footer">CLIHost — AI CLI на собственном сервере.</p><div class="links"><a href="https://github.com/axisrow/clihost">GitHub</a><a href="https://github.com/axisrow/clihost/issues" data-i18n="issues">Issues</a></div></div></footer>
-<script>
-(()=>{"use strict";
-const copy={"skip":["Перейти к содержанию","Skip to content","跳转到正文"],"brand":["CLIHost, главная","CLIHost, home","CLIHost，首页"],"languages":["Язык интерфейса","Language","语言"],"eyebrow":["AI CLI · Docker · Self-hosted","AI CLI · Docker · Self-hosted","AI CLI · Docker · 自托管"],"hero1":["Вынесите агента","Move your agent","让智能体"],"hero2":["с локала","off your laptop","离开本地电脑"],"hero3":["в облако.","into the cloud.","在云端运行。"],"heroCopy":["Закройте ноутбук. Идите в спортзал, проведите время с близкими или займитесь любимым делом. Агент продолжает работу на удаленном сервере.","Close your laptop. Hit the gym, spend time with loved ones, or do what you love. Your agent keeps working on a remote server.","合上笔记本电脑。去健身房、陪伴家人朋友，或做自己喜欢的事。智能体可以继续在远程服务器上工作。"],"heroTech":["Claude Code, Codex, OpenCode и другие AI CLI в Docker. Управление через веб-терминал; для облачной версии готовится API.","Claude Code, Codex, OpenCode and other AI CLIs in Docker. Manage them through a web terminal; an API for the cloud edition is in development.","在 Docker 中运行 Claude Code、Codex、OpenCode 等 AI CLI。通过网页终端管理；云端版本的 API 正在开发中。"],"repo":["Репозиторий ↗","Repository ↗","代码仓库 ↗"],"diagram":["Концепция: локальный ноутбук передает работу удаленной Docker-среде","Concept: a laptop hands off work to a remote Docker environment","示意：将本地笔记本上的工作转移到远程 Docker 环境"],"local":["Локальный ноутбук","Local laptop","本地笔记本电脑"],"remote":["Удаленный CLIHost","Remote CLIHost","远程 CLIHost"],"terminal":["Пример сборки Docker-образа","Example Docker image build","Docker 镜像构建示例"],"shell":["local / shell","local / shell","本地 / 终端"],"build":["# Собственный образ CLIHost","# Build your own CLIHost image","# 构建自己的 CLIHost 镜像"],"readme":["# Инструкции запуска — в README.","# Startup instructions are in the README.","# 启动说明见 README。"],"ways":["Два способа пользоваться CLIHost","Two ways to use CLIHost","CLIHost 的两种使用方式"],"selfLabel":["SELF-HOSTED","SELF-HOSTED","自托管"],"selfTitle":["Самостоятельное развертывание","Self-hosted deployment","自行部署"],"selfCopy":["Доступный исходный код и запуск на собственном сервере. Вы сами управляете инфраструктурой и учетными данными.","Public source code and deployment on your own server. You control your infrastructure and credentials.","公开源代码，可部署在自己的服务器上。由您自行管理基础设施和凭据。"],"self1":["Модульная сборка Docker-образа.","Modular Docker image build.","模块化构建 Docker 镜像。"],"self2":["Web-терминал и набор AI CLI.","Web terminal and a suite of AI CLIs.","网页终端与一组 AI CLI 工具。"],"self3":["Документация для установки и эксплуатации.","Installation and operations documentation.","安装与运维文档。"],"start":["Быстрый старт ↗","Quick start ↗","快速入门 ↗"],"docs":["Документация ↗","Documentation ↗","文档 ↗"],"cloudLabel":["CLOUD · ALPHA В ПОДГОТОВКЕ","CLOUD · ALPHA IN DEVELOPMENT","云端 · ALPHA 开发中"],"cloudCopy":["Облачная версия CLIHost для тех, кто не хочет содержать собственный сервер.","A hosted edition of CLIHost for people who don't want to maintain their own server.","面向不想自行维护服务器的用户的 CLIHost 云端托管版本。"],"cloud1":["Планируется бесплатная закрытая alpha.","Free closed alpha is planned.","计划推出免费的封闭 Alpha 测试。"],"cloud2":["Доступ через список ожидания.","Access via a waitlist.","通过候补名单获取访问资格。"],"cloud3":["Планируется вход через GitHub.","GitHub sign-in is planned.","计划支持 GitHub 登录。"],"cloud4":["Планируется управление через API и веб-терминал.","API and web terminal management are planned.","计划支持 API 与网页终端管理。"],"closed":["Набор еще не открыт.","Enrollment is not open yet.","报名暂未开放。"],"closedCopy":[" Ссылка на список ожидания появится после запуска. Сейчас регистрация недоступна."," The waitlist link will be added when enrollment opens. Registration is currently unavailable."," 候补名单链接将在报名开放后提供，目前无法注册。"],"footer":["CLIHost — AI CLI на собственном сервере.","CLIHost — AI CLIs on your own server.","CLIHost — 在自己的服务器上运行 AI CLI。"],"issues":["Issues","Issues","问题反馈"],"title":["CLIHost — AI CLI на собственном сервере","CLIHost — AI CLIs on your own server","CLIHost — 在自己的服务器上运行 AI CLI"],"description":["CLIHost — среда для запуска AI CLI в Docker. Самостоятельное размещение и будущая закрытая alpha облачной версии.","CLIHost runs AI CLIs in Docker. Self-hosted deployment and an upcoming closed cloud alpha.","CLIHost 在 Docker 中运行 AI CLI。支持自行部署，云端封闭 Alpha 测试即将推出。"]};
-const languages=["ru","en","zh-Hans"];
-function valid(value){return languages.includes(value)?value:null}
-function browserLanguage(){for(const item of navigator.languages||[navigator.language||""]){const code=item.toLowerCase();if(code.startsWith("zh"))return "zh-Hans";if(code.startsWith("en"))return "en";if(code.startsWith("ru"))return "ru";}return "ru"}
-function switchLanguage(lang){const pos=languages.indexOf(lang);if(pos===-1)return;document.documentElement.lang=lang;document.title=copy.title[pos];document.querySelector('meta[name=description]').content=copy.description[pos];document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=copy[el.dataset.i18n][pos]});document.querySelectorAll("[data-i18n-aria]").forEach(el=>el.setAttribute("aria-label",copy[el.dataset.i18nAria][pos]));document.querySelectorAll("[data-language]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.language===lang))); }
-const url=new URL(location.href);switchLanguage(valid(url.searchParams.get("lang"))||browserLanguage());document.querySelectorAll("[data-language]").forEach(button=>button.addEventListener("click",()=>{const lang=button.dataset.language;switchLanguage(lang);const current=new URL(location.href);current.searchParams.set("lang",lang);history.replaceState(null,"",current)}));
-})();
-</script>
-</body></html>
+  <main id="content">
+    <section class="hero" aria-labelledby="headline">
+      <h1 id="headline"><span data-i18n="hero1">Ноутбук закрыт.</span> <span data-i18n="hero2">Агент работает.</span></h1>
+      <p><span data-i18n="run">Запустите Claude Code или Codex на своём сервере.</span>
+        <span data-i18n="resume">Вернитесь в&nbsp;ту&nbsp;же сессию с любого устройства.</span></p>
+      <a class="primary" href="https://github.com/axisrow/clihost#quick-start">
+        <span data-i18n="start">Быстрый старт</span>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true">
+          <path d="M2 12h19m-8-8 8 8-8 8"/>
+        </svg>
+      </a>
+      <img class="device" id="device" width="1896" height="830" alt="" fetchpriority="high">
+      <script>
+        const platform = navigator.userAgentData?.platform || navigator.platform;
+        document.getElementById("device").src = /^(Mac|iPhone|iPad|iPod)/i.test(platform) ? "mac.webp" : "pc.webp";
+      </script>
+      <noscript><img class="device" width="1895" height="830" src="pc.webp" alt=""></noscript>
+    </section>
+
+    <section class="session" aria-labelledby="session-title">
+      <div class="row">
+        <div>
+          <h2 id="session-title" data-i18n="session">Одна сессия на&nbsp;всех устройствах</h2>
+          <p data-i18n="example">Попросите агента запустить тесты и закройте вкладку. CLIHost сохранит сессию на сервере. Откройте тот же терминал с&nbsp;телефона, чтобы увидеть результат.</p>
+        </div>
+        <figure class="terminal">
+          <figcaption>
+            <span>server / ttyd1</span>
+            <span data-i18n="demo">Пример</span>
+          </figcaption>
+          <pre><code><span class="prompt">$</span> pytest -q
+<span class="progress" aria-hidden="true">........................</span>
+<span class="result">24 passed in 3.42s</span></code></pre>
+        </figure>
+      </div>
+    </section>
+
+    <section class="row" aria-labelledby="selfhost">
+      <div>
+        <h2 id="selfhost" data-i18n="selfTitle">Запуск на&nbsp;своём сервере</h2>
+        <p data-i18n="selfCopy">Соберите Docker-образ и настройте доступ к терминалу по&nbsp;инструкции. В образ уже входят Claude Code, Codex, OpenCode, tmux и&nbsp;SSH.</p>
+        <a class="text-link" href="https://github.com/axisrow/clihost#quick-start" data-i18n="install">Инструкция по запуску</a>
+      </div>
+      <pre class="build"><code>git clone \
+  https://github.com/axisrow/clihost
+cd clihost
+docker build -t clihost .</code></pre>
+    </section>
+
+    <section class="row" id="cloud" aria-labelledby="cloudtitle">
+      <h2 id="cloudtitle">CLIHost Cloud</h2>
+      <div>
+        <p data-i18n="cloudCopy">Готовим бесплатную закрытую альфу для тех, у кого нет своего сервера. Планируем добавить вход через GitHub, веб-терминал и&nbsp;API.</p>
+        <p class="status" data-i18n="closed">Запись в список ожидания ещё не&nbsp;открыта.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <strong>CLIHost</strong>
+    <a href="https://github.com/axisrow/clihost">GitHub</a>
+    <a href="https://github.com/axisrow/clihost/issues" data-i18n="issues">Issues</a>
+  </footer>
+  <script src="landing.js"></script>
+</body>
+</html>

@@ -1,0 +1,228 @@
+:root {
+  --ink: #08142a;
+  --blue: #0453ff;
+  --line: #e0e6f0;
+  --muted: #546177;
+  --mist: #f5f8fe;
+}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: white;
+  font: 18px/1.55 system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, p, pre, figure { margin: 0 }
+a { color: inherit; text-decoration: none }
+a:hover, select:hover { color: var(--blue) }
+:focus-visible { outline: 3px solid #337aff; outline-offset: 4px }
+.sr-only, .skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.skip:focus { display: block; padding: 10px; text-align: center }
+
+header { border-bottom: 1px solid var(--line) }
+nav, footer, .brand, .nav-link, .primary {
+  display: flex;
+  align-items: center;
+}
+nav, footer {
+  width: min(93.5%, 1640px);
+  margin: auto;
+  gap: clamp(24px, 3.2vw, 56px);
+  font-size: clamp(16px, 1.35vw, 21px);
+  font-weight: 550;
+  letter-spacing: -.025em;
+}
+nav { min-height: clamp(66px, 4.65vw, 80px) }
+.brand {
+  margin-right: auto;
+  gap: .28em;
+  font-size: clamp(25px, 2.15vw, 36px);
+  letter-spacing: -.05em;
+  font-weight: 800;
+}
+.brand img { width: 1.12em; height: auto }
+.nav-link { gap: .28em; min-height: 44px }
+.compact { display: none }
+.locale { position: relative }
+.locale::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: .15em;
+  width: .38em;
+  height: .38em;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+select {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0 1.05em 0 0;
+  min-height: 44px;
+  text-align: right;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.hero {
+  text-align: center;
+  padding: clamp(46px, 3.75vw, 76px) 0 clamp(30px, 3.5vw, 72px);
+}
+h1, h2 {
+  line-height: 1.1;
+  letter-spacing: -.034em;
+  font-weight: 760;
+  text-wrap: balance;
+}
+h1 { font-size: min(5.38vw, 100px); word-spacing: .025em }
+h1 span { display: inline-block }
+p { color: var(--muted); text-wrap: pretty }
+.hero p {
+  margin: clamp(16px, 1.45vw, 26px) auto 0;
+  color: #606b7e;
+  font-size: clamp(20px, 2.18vw, 36px);
+  line-height: 1.25;
+  letter-spacing: -.018em;
+  text-wrap: balance;
+}
+.hero p span { display: block }
+.primary {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  margin: clamp(24px, 2.15vw, 38px) auto 0;
+  gap: .9em;
+  padding: .8em 1.55em;
+  border-radius: 10px;
+  background: var(--blue);
+  color: white;
+  font-size: clamp(18px, 1.72vw, 28px);
+  font-weight: 650;
+  letter-spacing: -.025em;
+  line-height: 1.2;
+}
+.primary svg { width: 1.05em; height: auto }
+.primary:hover { color: white; background: #003ed2 }
+.device {
+  display: block;
+  width: min(89%, 1710px);
+  filter: brightness(1.012);
+  height: auto;
+  margin: max(-1.95vw, -33px) auto 0;
+}
+.device:not([src]) { display: none }
+:lang(zh-Hans):is(h1, h2, .hero p) { letter-spacing: normal }
+
+.session { background: var(--mist) }
+.row {
+  display: grid;
+  grid-template-columns: 41% 50%;
+  justify-content: space-between;
+  align-items: center;
+  width: min(88%, 1200px);
+  margin: auto;
+  padding: clamp(64px, 7vw, 124px) 0;
+}
+h2 { font-size: clamp(36px, 3.3vw, 52px); font-weight: 700 }
+h2 + p { margin-top: 20px }
+.text-link {
+  display: inline-block;
+  margin-top: 20px;
+  color: #004bea;
+  font-weight: 600;
+}
+.text-link::after { content: " →" }
+.text-link:hover, footer a:hover { text-decoration: underline; text-underline-offset: .22em }
+.terminal, .build { border-radius: 14px }
+.terminal { background: #0c1930; color: white }
+figcaption {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 28px;
+  border-bottom: 1px solid #2a384f;
+  font-size: 14px;
+  color: #bfccde;
+}
+pre {
+  padding: clamp(20px, 2.3vw, 34px);
+  font: clamp(14px, 1.17vw, 17px)/1.9 ui-monospace, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+code { font: inherit }
+.prompt { color: #80aeff }
+.progress { display: inline-block; vertical-align: bottom; overflow: hidden }
+.result { color: #79e1b4 }
+@media (prefers-reduced-motion: no-preference) {
+  .demo .progress { animation: tests 3.42s steps(24) both }
+  .demo .result { animation: passed 3.42s step-end both }
+  .demo.waiting .progress, .demo.waiting .result { animation-play-state: paused }
+}
+@keyframes tests { from { width: 0 } to { width: 24ch } }
+@keyframes passed { from { opacity: 0 } to { opacity: 1 } }
+.build {
+  background: var(--mist);
+  border: 1px solid var(--line);
+  font-size: clamp(13px, 1.04vw, 16px);
+}
+#cloud { border-top: 1px solid var(--line) }
+.status { margin-top: 14px; color: var(--ink); font-weight: 550; text-wrap: balance }
+footer {
+  width: min(88%, 1200px);
+  padding: 32px 0;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+}
+footer strong { margin-right: auto }
+
+@media (min-width: 1024px) and (min-aspect-ratio: 5/3) {
+  .hero { padding-top: 1.8vw }
+  .hero p { margin-top: .9vw; font-size: min(1.85vw, 32px) }
+  .primary { margin-top: 1.45vw; font-size: clamp(18px, 1.45vw, 25px) }
+}
+@media (max-width: 960px) {
+  .row { grid-template-columns: 1fr; gap: 30px; max-width: 640px }
+  .hero { padding-top: 60px }
+  .device { width: 96%; margin-top: 12px }
+}
+@media (max-width: 700px) {
+  body { font-size: 16px }
+  nav { width: 91%; gap: clamp(12px, 4.5vw, 26px); font-size: 15px; min-height: 60px }
+  .brand { font-size: 22px }
+  .compact { display: block }
+  .nav-link span { position: absolute; clip-path: inset(50%) }
+  .external { width: 12px }
+  .hero { padding: clamp(46px, 8vh, 76px) 0 48px }
+  h1 { font-size: clamp(30px, 10.6vw, 64px) }
+  h1 span { display: block }
+  .hero p {
+    width: 90%;
+    max-width: 440px;
+    margin-top: 22px;
+    font-size: clamp(17px, 4.7vw, 22px);
+    line-height: 1.45;
+    letter-spacing: -.02em;
+  }
+  .hero p span { display: inline }
+  .primary { margin-top: 28px }
+  .device { width: 100%; margin-top: 30px }
+  .row { padding: 52px 0; gap: 24px }
+  h2 { font-size: 32px }
+  h2 + p { margin-top: 14px }
+  figcaption { padding: 12px 20px }
+  pre { font-size: 13px }
+  .build { padding: 18px 4vw; font-size: clamp(11px, 3.5vw, 14px) }
+  footer { gap: 22px; font-size: 14px }
+}
