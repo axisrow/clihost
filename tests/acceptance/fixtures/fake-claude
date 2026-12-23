@@ -1,0 +1,12 @@
+#!/bin/bash
+# Synthetic agent for the headless AO pilot fixtures (issue #144).
+# Stands in for `claude` so sessions run without any model or network access
+# (offline QA fixture, per the #135 acceptance approach). Writes a start and a
+# completion marker into its cwd (the session worktree) — those markers are the
+# verifiable result the fixture asserts on — then exits after a short
+# "work" window so the session is observably running before it completes.
+set -eu
+date +%s.%N > .fixture-start
+sleep "${AO_FIXTURE_WORK_SECONDS:-4}"
+date +%s.%N > .fixture-end
+exit 0
