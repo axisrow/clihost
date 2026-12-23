@@ -89,6 +89,29 @@ jobs:
             return 1
           }
 
+          wait_for_sshd() {
+            # sshd is exec'd only AFTER the proxy (and the hapi-server block
+            # with its liveness pauses) finish inside the entrypoint, so it
+            # can lag the health endpoint by several seconds — a bare pgrep
+            # right after the first health response races it (main was red
+            # exactly this way on fa7e9a4). Wait like we wait for health.
+            for _attempt in $(seq 1 30); do
+              if docker exec clihost-ci pgrep -x sshd >/dev/null 2>&1; then
+                echo "sshd ready for ${_label:-container} (attempt ${_attempt})"
+                return 0
+              fi
+              if ! container_running; then
+                echo "Container exited while waiting for sshd" >&2
+                docker logs clihost-ci || true
+                return 1
+              fi
+              sleep 1
+            done
+            echo "Timed out waiting for sshd" >&2
+            docker logs clihost-ci || true
+            return 1
+          }
+
           docker rm -f clihost-ci >/dev/null 2>&1 || true
           docker volume rm clihost-ci-vol >/dev/null 2>&1 || true
           docker volume create clihost-ci-vol >/dev/null
@@ -96,7 +119,7 @@ jobs:
           docker run -d --name clihost-ci -p 8080:8080 -v clihost-ci-vol:/home/hapi clihost-ci
           wait_for_health "normal startup"
           container_running
-          docker exec clihost-ci pgrep -x sshd
+          _label="normal startup" wait_for_sshd
 
           docker rm -f clihost-ci
           docker run --rm --entrypoint sh -v clihost-ci-vol:/home/hapi clihost-ci -euxc '
@@ -108,7 +131,7 @@ jobs:
           docker run -d --name clihost-ci -p 8080:8080 -v clihost-ci-vol:/home/hapi clihost-ci
           wait_for_health "symlink attack startup"
           container_running
-          docker exec clihost-ci pgrep -x sshd
+          _label="symlink attack startup" wait_for_sshd
 
           docker logs clihost-ci 2>&1 | grep -F "WARNING: /home/hapi/.ssh is a symlink; refusing to chmod/chown it"
 
