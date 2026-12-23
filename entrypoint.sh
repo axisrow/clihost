@@ -717,7 +717,11 @@ if url:
         if [ -n "$FULL_URL" ]; then
           echo "$FULL_URL" > "${HAPI_URL_FILE}"
           chown "${HAPI_USER}:${HAPI_USER}" "${HAPI_URL_FILE}"
-          echo "Hapi connection URL: ${FULL_URL}"
+          # Secret hygiene (issue #145): the URL embeds the bearer token in its
+          # query string, so it is stored ONLY in the URL file — the documented
+          # link storage the dashboard reads back. It must never be echoed to
+          # the container's stdout/stderr (startup/diagnostic logs).
+          echo "Hapi connection URL written to ${HAPI_URL_FILE} (token not logged; open the dashboard or read the file)"
           break
         fi
       fi
