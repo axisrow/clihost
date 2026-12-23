@@ -1,8 +1,0 @@
-{
-  "cron": [
-    {
-      "command": "bash /home/hapi/review-bot/run-review.sh",
-      "schedule": "43 * * * *"
-    }
-  ]
-}
