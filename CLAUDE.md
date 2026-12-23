@@ -524,6 +524,22 @@ the real `build-image` + `smoke` run. Keep the smoke offline; network
 allowlisting for real model calls is a later, separately approved stage with
 a scoped identity broker.
 
+**Codex App Server pilot (issue #135 acceptance 2, merged):** `build-image
+--codex` builds `clihost-sbx-worker-codex:local` — the same runtime with a
+gated `INSTALL_CODEX` layer (`node:22-bookworm-slim` base + `npm install -g
+@openai/codex@latest`; default build stays harness-free). `clihost-sandbox.sh
+codex-pilot` runs the offline pilot against a synthetic read-only checkout
+(`/checkout` as a `:ro` bind; no credentials, no model turn): read-only task
+succeeds, writing into the checkout fails, the app-server completes the
+JSON-RPC handshake and `thread/start` **with the sandbox policy explicitly
+supplied by the controller** starts a live thread offline. Measured finding
+recorded by the pilot: Codex's own internal sandbox refuses to start inside
+the container (`bwrap: No permissions...` — the same denial that closed #136),
+which is precisely why isolation stays external; the internal-sandbox state is
+reported in the receipt detail. Real model turns go through a scoped identity
+broker in a later, separately approved stage (`sbx-codex-probe` in the image
+holds the pilot contract; CI runs it in `worker-sandbox-smoke`).
+
 ### ttyd proxy package (app/)
 
 `app/ttyd_proxy.py` is only a **thin process entry point** (imports `main` from `ttydproxy.app`; referenced by entrypoint.sh as `python3 /app/ttyd_proxy.py`); all logic lives in the `app/ttydproxy/` package:

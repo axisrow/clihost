@@ -19,7 +19,8 @@ set -euo pipefail
 #   - zero published ports, no writable host binds
 #
 # Subcommands:
-#   build-image          build the worker image (sandbox/) as $SANDBOX_IMAGE
+#   build-image [--codex]  build the worker image; --codex adds the gated
+#                          Codex layer (issue #135 pilot)
 #   create NAME [...]    create a detached worker; TTL watchdog stops it
 #   exec NAME -- ARG...  run ARG... inside the worker as the worker user
 #   selfcheck NAME [...] run the in-image sbx-selfcheck audit and print it
@@ -43,6 +44,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SANDBOX_LIB="${SCRIPT_DIR}/clihost_sandbox_lib.py"
 
 : "${SANDBOX_IMAGE:=clihost-sbx-worker:local}"
+: "${SANDBOX_CODEX_IMAGE:=clihost-sbx-worker-codex:local}"
 : "${SANDBOX_CPUS:=1}"
 : "${SANDBOX_MEMORY_MB:=512}"
 : "${SANDBOX_PIDS:=64}"
@@ -72,6 +74,7 @@ Usage:
   clihost-sandbox.sh rm NAME
   clihost-sandbox.sh list
   clihost-sandbox.sh smoke
+  clihost-sandbox.sh codex-pilot
   clihost-sandbox.sh help
 
 Workers are named clihost-sbx-<NAME>: uid 10000, read-only system image, fresh
@@ -162,7 +165,12 @@ cmd_build_image() {
   require_docker
   local repo_root
   repo_root="$(cd "${SCRIPT_DIR}/.." && pwd)"
-  docker build -t "${SANDBOX_IMAGE}" "${repo_root}/sandbox"
+  if [ "${1:-}" = "--codex" ]; then
+    # Codex pilot image (issue #135 acceptance 2): gated INSTALL_CODEX layer.
+    docker build --build-arg INSTALL_CODEX=true -t "${SANDBOX_CODEX_IMAGE}" "${repo_root}/sandbox"
+  else
+    docker build -t "${SANDBOX_IMAGE}" "${repo_root}/sandbox"
+  fi
 }
 
 cmd_create() {
@@ -439,6 +447,69 @@ cmd_smoke() {
   return "${rc}"
 }
 
+# --- codex-pilot: Codex App Server pilot (issue #135, acceptance 2) --------- #
+
+PILOT_WORKER="codex-pilot"
+PILOT_FIXTURE_DIR=""
+
+pilot_cleanup() {
+  docker rm -f "clihost-sbx-${PILOT_WORKER}" >/dev/null 2>&1 || true
+  rm -f "$(spec_file "${PILOT_WORKER}")" 2>/dev/null || true
+  if [ -n "${PILOT_FIXTURE_DIR}" ]; then
+    rm -rf "${PILOT_FIXTURE_DIR}"
+  fi
+  return 0
+}
+
+# cmd_codex_pilot: the trusted controller runs the Codex pilot against a
+# synthetic read-only checkout. Synthetic fixture data only — no real
+# credentials, no model turn; the identity-broker stage stays separately
+# approved. Receipt JSON on stdout (progress on stderr), exit 0 = all ok.
+cmd_codex_pilot() {
+  require_docker
+  require_python
+  docker image inspect "${SANDBOX_CODEX_IMAGE}" >/dev/null 2>&1 \
+    || die "codex worker image ${SANDBOX_CODEX_IMAGE} missing; run: clihost-sandbox.sh build-image --codex"
+
+  PILOT_FIXTURE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/clihost-sbx-pilot.XXXXXXXX")"
+  printf 'synthetic pilot checkout (issue #135 acceptance 2)\n' > "${PILOT_FIXTURE_DIR}/README.md"
+  printf 'SYNTHETIC-EXAMPLE-no-real-secrets\n' > "${PILOT_FIXTURE_DIR}/example.txt"
+  chmod 755 "${PILOT_FIXTURE_DIR}"
+
+  trap pilot_cleanup EXIT
+
+  echo "codex-pilot: creating offline worker (image ${SANDBOX_CODEX_IMAGE})" >&2
+  create_worker "${PILOT_WORKER}" "${SANDBOX_CODEX_IMAGE}" 1 512 64 300 "none" \
+    "${PILOT_FIXTURE_DIR}:/checkout"
+
+  ROWS=()
+  local row
+  while IFS= read -r row; do ROWS+=("${row}"); done < <(
+    cmd_exec "${PILOT_WORKER}" -- /usr/local/bin/sbx-codex-probe | selfcheck_rows "codex"
+  )
+  # Guard (review finding): empty probe output (container died before exec,
+  # exec failure) must become a clean FAIL receipt row — expanding an empty
+  # array below would crash under `set -u` on bash 3.2 instead.
+  if [ "${#ROWS[@]}" -eq 0 ]; then
+    ROWS+=("codex:probe-output"$'\t'"0"$'\t'"probe exec produced no output (container died before exec?)")
+  fi
+
+  local docker_version
+  docker_version="$(docker version --format '{{.Server.Version}}' 2>/dev/null || echo unknown)"
+  local meta
+  meta="{\"image\":\"${SANDBOX_CODEX_IMAGE}\",\"docker_server_version\":\"${docker_version}\",\"ts\":\"$(date -u +%FT%TZ)\",\"fixture\":\"synthetic read-only checkout (no real credentials, no model turn)\",\"sandbox_policy\":\"supplied by the trusted controller\"}"
+  local rc=0
+  local receipt
+  receipt="$(printf '%s\n' "${ROWS[@]}" | python3 "${SANDBOX_LIB}" receipt "${meta}")" || rc=$?
+  echo "${receipt}"
+  if [ "${rc}" -ne 0 ]; then
+    echo "codex-pilot: FAIL (see receipt above)" >&2
+  else
+    echo "codex-pilot: all checks passed" >&2
+  fi
+  return "${rc}"
+}
+
 cmd_help() {
   usage
   exit 0
@@ -458,6 +529,7 @@ main() {
     rm)          cmd_rm "$@" ;;
     list)        cmd_list "$@" ;;
     smoke)       cmd_smoke "$@" ;;
+    codex-pilot) cmd_codex_pilot "$@" ;;
     help|--help|-h) cmd_help "$@" ;;
     *) die "unknown subcommand: ${sub}" ;;
   esac
