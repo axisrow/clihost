@@ -363,6 +363,47 @@ class TestEntrypointRegressions(unittest.TestCase):
             self.text,
         )
 
+    def test_hapi_url_token_never_logged(self):
+        # Issue #145: the hapi connection URL embeds the bearer token in its
+        # query string, so the entrypoint must write it ONLY into the URL file
+        # (the documented link storage the dashboard reads back) and never echo
+        # it to stdout/stderr — those are the container's startup/diagnostic
+        # logs, captured forever by `docker logs`.
+        block_start = self.text.find('HAPI_SETTINGS_FILE="${HAPI_HOME}/settings.json"')
+        block_end = self.text.find("Hapi runner disabled", block_start)
+        self.assertGreater(block_start, -1, "URL-builder block not found")
+        self.assertGreater(block_end, block_start)
+        for line in self.text[block_start:block_end].splitlines():
+            stripped = line.strip()
+            if stripped.startswith("echo") and "FULL_URL" in stripped:
+                # Every echo of the URL must redirect into the URL file.
+                with self.subTest(line=stripped):
+                    self.assertIn(
+                        '> "${HAPI_URL_FILE}"', stripped,
+                        "token-bearing URL echoed to startup logs",
+                    )
+        # The old leak (printing the full URL to stdout) stays dead, and the
+        # file is never read back into an echo either.
+        self.assertNotIn("Hapi connection URL: ", self.text)
+        self.assertNotIn('cat "${HAPI_URL_FILE}"', self.text)
+        # The URL file itself is still written (documented dashboard fallback).
+        self.assertIn('echo "$FULL_URL" > "${HAPI_URL_FILE}"', self.text)
+        self.assertIn("token not logged", self.text)
+
+    def test_install_hapi_defaults_false(self):
+        # Issue #145: headless by default. Both INSTALL_HAPI ARG declarations in
+        # the Dockerfile (global scope + runtime-base stage), build.sh's npm-flag
+        # default, and .env.example must all default to false; the only way to
+        # install hapi is an explicit INSTALL_HAPI=true.
+        dockerfile = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
+        self.assertEqual(dockerfile.count("ARG INSTALL_HAPI=false"), 2)
+        self.assertNotIn("ARG INSTALL_HAPI=true", dockerfile)
+        build_sh = (REPO_ROOT / "build.sh").read_text(encoding="utf-8")
+        self.assertIn('[ "${key}" = "HAPI" ] && flag_default=false', build_sh)
+        env_example = (REPO_ROOT / ".env.example").read_text(encoding="utf-8")
+        self.assertIn("# INSTALL_HAPI=false", env_example)
+        self.assertNotIn("# INSTALL_HAPI=true", env_example)
+
     def test_droid_daemon_started_as_hapi_with_log(self):
         self.assertIn(': "${DROID_DAEMON_ENABLED:=false}"', self.text)
         self.assertIn(': "${DROID_COMPUTER_NAME:=}"', self.text)
@@ -2864,9 +2905,12 @@ class TestModularInstallFlags(unittest.TestCase):
 
     def test_dockerfile_declares_every_install_arg(self):
         dockerfile = DOCKERFILE.read_text()
+        # Every key declares a default; INSTALL_HAPI defaults to false since
+        # issue #145 (headless by default), everything else to true.
         for key in ALL_COMPONENT_KEYS:
+            expected = "false" if key == "HAPI" else "true"
             with self.subTest(key=key):
-                self.assertIn(f"ARG INSTALL_{key}=true", dockerfile)
+                self.assertIn(f"ARG INSTALL_{key}={expected}", dockerfile)
 
     def test_dockerfile_uses_install_script_not_bare_xargs(self):
         dockerfile = DOCKERFILE.read_text()

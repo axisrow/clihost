@@ -26,7 +26,7 @@ For a Codex namespace error, follow the [offline sandbox check and rollback runb
 
 ## Модульный состав образа
 
-Каждый CLI-инструмент можно исключить из образа на этапе сборки, чтобы получить более лёгкий, заточенный под конкретный деплой образ. Управление — через **build-time** аргументы `INSTALL_<KEY>` (по умолчанию `true`, ставится всё):
+Каждый CLI-инструмент можно исключить из образа на этапе сборки, чтобы получить более лёгкий, заточенный под конкретный деплой образ. Управление — через **build-time** аргументы `INSTALL_<KEY>` (по умолчанию `true`, ставится всё; исключение с #145 — `INSTALL_HAPI`, по умолчанию `false`, headless):
 
 | Build arg | Компонент |
 |-----------|-----------|
@@ -36,7 +36,7 @@ For a Codex namespace error, follow the [offline sandbox check and rollback runb
 | `INSTALL_COPILOT` | GitHub Copilot (`@github/copilot`) |
 | `INSTALL_OPENCODE` | OpenCode (`opencode-ai`) |
 | `INSTALL_DROID` | Droid (`droid`) |
-| `INSTALL_HAPI` | Hapi (`@twsxtd/hapi`) — ядро рантайма (туннель/runner/URL на дашборде) |
+| `INSTALL_HAPI` | Hapi (`@twsxtd/hapi`) — по умолчанию `false` с #145 (headless: ttyd+SSH+AO работают без него); `INSTALL_HAPI=true` — opt-in, возвращает ядро рантайма (туннель/runner/URL на дашборде). URL с токеном пишется только в `/home/hapi/url`, в логи не попадает |
 | `INSTALL_HERMES` | Hermes Agent (Nous Research, ставится через pip) |
 
 ```bash

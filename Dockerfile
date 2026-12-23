@@ -3,7 +3,7 @@ ARG INSTALL_CODEX=true
 ARG INSTALL_COPILOT=true
 ARG INSTALL_OPENCODE=true
 ARG INSTALL_DROID=true
-ARG INSTALL_HAPI=true
+ARG INSTALL_HAPI=false
 ARG INSTALL_CLOUDFLARED=true
 ARG INSTALL_CHISEL=true
 ARG INSTALL_AO=true
@@ -202,14 +202,16 @@ FROM runtime-base
 
 # Modular install flags (issue #57): set any to "false" at build time to drop
 # that CLI tool from the image, e.g. `docker build --build-arg INSTALL_CODEX=false`.
-# Defaults are "true", so an unspecified build installs everything (unchanged).
-# Keep the keys in sync with cli-packages.txt and .env.example.
+# Defaults are "true" except INSTALL_HAPI, which defaults to "false" since
+# issue #145 (headless by default; INSTALL_HAPI=true opts back into the hapi
+# hub/relay/runner). Keep the keys in sync with cli-packages.txt, build.sh and
+# .env.example.
 ARG INSTALL_CLAUDE_CODE=true
 ARG INSTALL_CODEX=true
 ARG INSTALL_COPILOT=true
 ARG INSTALL_OPENCODE=true
 ARG INSTALL_DROID=true
-ARG INSTALL_HAPI=true
+ARG INSTALL_HAPI=false
 ARG INSTALL_AO=true
 ARG INSTALL_HERMES=true
 ARG INSTALL_CLOUDFLARED=true

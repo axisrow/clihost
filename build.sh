@@ -51,7 +51,11 @@ while read -r key spec _rest; do
   fi
 
   flag_var="INSTALL_${key}"
-  flag_val="${!flag_var:-true}"
+  # Headless by default (issue #145): INSTALL_HAPI defaults to false; every
+  # other bundled npm tool still defaults to true. INSTALL_HAPI=true opts in.
+  flag_default=true
+  [ "${key}" = "HAPI" ] && flag_default=false
+  flag_val="${!flag_var:-${flag_default}}"
   validate_bool "${flag_var}" "${flag_val}"
   # Всегда пробрасываем флаг в сборку, чтобы образ отражал явный выбор
   BUILD_ARGS+=(--build-arg "${flag_var}=${flag_val}")
