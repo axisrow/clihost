@@ -86,7 +86,7 @@ h1, h2 {
   font-weight: 760;
   text-wrap: balance;
 }
-h1 { font-size: min(5.38vw, 100px); word-spacing: .025em }
+h1 { font-size: min(4.95vw, 92px); word-spacing: .025em }
 h1 span { display: inline-block }
 p { color: var(--muted); text-wrap: pretty }
 .hero p {
@@ -205,7 +205,7 @@ footer strong { margin-right: auto }
   .nav-link span { position: absolute; clip-path: inset(50%) }
   .external { width: 12px }
   .hero { padding: clamp(46px, 8vh, 76px) 0 48px }
-  h1 { font-size: clamp(30px, 10.6vw, 64px) }
+  h1 { font-size: clamp(28px, 9.25vw, 60px) }
   h1 span { display: block }
   .hero p {
     width: 90%;
