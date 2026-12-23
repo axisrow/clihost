@@ -437,6 +437,28 @@ configure_ao_daemon() {
   AO_DAEMON_LOG="${HAPI_HOME}/ao-daemon.log"
 }
 
+# Headless AO pilot contract (issue #144): AO durable state (SQLite DB, session
+# worktrees, artifacts) and the daemon run-file must live on the persistent
+# /home/hapi volume. By construction they do — the daemon runs with
+# HOME=${HAPI_USER_HOME}, so unset AO_DATA_DIR/AO_RUN_FILE default to
+# ~/.ao/... on the volume. An operator-supplied AO_DATA_DIR/AO_RUN_FILE
+# pointing OUTSIDE the home dir would strand state on the container's
+# ephemeral layer: it survives a daemon restart but is silently lost on
+# container recreate. Warn-only (same posture as
+# warn_if_volume_mounted_at_parent_home — the defaults need no opt-in).
+warn_if_ao_state_outside_home() {
+  local path
+  for path in "${AO_DATA_DIR:-}" "${AO_RUN_FILE:-}"; do
+    [ -n "${path}" ] || continue
+    case "${path}" in
+      "${HAPI_USER_HOME}"|"${HAPI_USER_HOME}"/*) ;;
+      *)
+        echo "WARNING: AO state path '${path}' is outside ${HAPI_USER_HOME}; AO state will NOT survive container recreation (issue #144 expects durable state on the /home/hapi volume)" >&2
+        ;;
+    esac
+  done
+}
+
 configure_ssh_tunnel() {
   # CHISEL_REMOTE_PORT is already validated numeric (1-65535) by env_positive_int
   # up top, before any destructive/idempotent-breaking startup step ran.
@@ -543,6 +565,7 @@ fi
 # that the hardcoded-loopback invariant still holds before bumping the pinned ao ref.
 if [ "${AO_DAEMON_ENABLED}" = "true" ]; then
   configure_ao_daemon
+  warn_if_ao_state_outside_home
   if PATH="${HAPI_RUN_PATH}" command -v ao >/dev/null 2>&1; then
     : > "${AO_DAEMON_LOG}"
     chown "${HAPI_USER}:${HAPI_USER}" "${AO_DAEMON_LOG}"

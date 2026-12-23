@@ -46,6 +46,21 @@ Each bundled CLI tool can be dropped from the image to build a lighter, deploy-s
 
 `INSTALL_AO` gates the build via a `FROM ao-build-${INSTALL_AO}` alias (`ao-build-true` = real golang stage; `ao-build-false` = empty busybox placeholder), so a disabled build never schedules the toolchain; the final `COPY --from=ao-build` + strict `case` either installs `/usr/local/bin/ao` or drops the placeholder (fail-closed on a non-`true`/`false` value). Same caveat as the npm-manifest/Hermes gates: an invalid value passed straight to `docker build` (bypassing `build.sh`) errors first at the `FROM ao-build-${INSTALL_AO}` alias with an opaque "base name not found" — the friendly strict-`case` message in the final `RUN` is the readable one (and `build.sh`'s `validate_bool` catches it earliest). The binary is never executed at build time (a cross-built foreign-arch image can't run it). `go build -o /out/ao` creates `/out` itself, so the real stage needs no `mkdir` (the busybox placeholder's `mkdir -p /out` is only because shell `: > /out/ao` redirection won't create the parent). The ao daemon needs `tmux`+`git` at runtime — both are already in the base apt layer. NOTE: this Go stage is **only** for the `ao` binary; the tunnel work (#79) does not need it — `cloudflared`/`chisel` install via `curl` (per investigation #78).
 
+#### Headless AO pilot (issue #144)
+
+Runbook: `docs/ao-headless-pilot.md`. An opt-in, isolated CLIHost deployment runs
+`ao daemon` + dispatch + worker sessions headlessly (Mac is an optional client).
+Verified against the pinned `AO_REF=405be363…`: the daemon serves without any
+client (supervisor link optional), sessions survive a daemon restart (Reconcile
+on boot preserves IDs), the run-file + `/healthz` probe guarantees a single
+queue owner, and all AO state lives under `~/.ao` → `/home/hapi` on the volume
+(`warn_if_ao_state_outside_home` warns if `AO_DATA_DIR`/`AO_RUN_FILE` are
+pointed outside the home dir). Pin limitation: the pin predates upstream #418,
+so there is no daemon-side task queue — dispatch is driven by an orchestrator
+agent session that itself runs on CLIHost; upstream #419 (supervision) is
+still open, and the entrypoint still does not supervise the daemon. Local
+acceptance fixtures: `tests/acceptance/ao_pilot_fixture.sh`.
+
 #### Headless mode — running without hapi (issue #63)
 
 Building with `INSTALL_HAPI=false` yields a "terminal-only" image: the relay tunnel, hapi runner, and the dashboard relay-URL are all gone, but the **ttyd web terminal + SSH** keep working as the container's reason to exist. With no relay URL, `render_menu_page` (`views.py`) drops the **"HAPI Server" menu item entirely** (no disabled "(not available)" stub), and the dashboard renders the neutral title `clihost` (via the `{{TITLE}}` placeholder) instead of "HAPI Dashboard". This is purely build-time — there is no `HAPI_ENABLED` runtime flag; the same neutral-title path also runs whenever hapi is installed but the live relay URL + token are not available yet.

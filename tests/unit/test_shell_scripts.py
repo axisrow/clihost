@@ -2872,6 +2872,111 @@ class TestAoGoBuildStage(unittest.TestCase):
         )
 
 
+class TestAoHeadlessPilot(unittest.TestCase):
+    """Headless AO pilot contract (issue #144): AO durable state must live on
+    the /home/hapi volume, and the pilot runbook must document the verified
+    headless guarantees of the pinned AO_REF."""
+
+    def setUp(self):
+        self.text = ENTRYPOINT.read_text()
+
+    def _run_warn_guard(self, env_extra):
+        # Execute the real warn_if_ao_state_outside_home from entrypoint.sh.
+        match = re.search(
+            r"^warn_if_ao_state_outside_home\(\) \{\n.*?^\}",
+            self.text, re.MULTILINE | re.DOTALL,
+        )
+        self.assertIsNotNone(match, "warn_if_ao_state_outside_home not found")
+        script = (
+            "set -euo pipefail\n"
+            'HAPI_USER_HOME="/home/hapi"\n'
+            f"{match.group(0)}\n"
+            "warn_if_ao_state_outside_home\n"
+            "echo GUARD_SURVIVED\n"
+        )
+        env = {k: v for k, v in os.environ.items()
+               if k not in ("AO_DATA_DIR", "AO_RUN_FILE")}
+        env.update(env_extra)
+        return subprocess.run(
+            ["bash", "-c", script], capture_output=True, text=True, env=env,
+        )
+
+    def test_warn_guard_silent_on_default_paths(self):
+        # Unset vars (the durable-by-construction default: HOME=/home/hapi) and
+        # paths inside the home dir must not warn.
+        for env_extra in (
+            {},
+            {"AO_DATA_DIR": "/home/hapi/.ao/data"},
+            {"AO_RUN_FILE": "/home/hapi/.ao/running.json"},
+            {"AO_DATA_DIR": "/home/hapi/.ao/data",
+             "AO_RUN_FILE": "/home/hapi/.ao/running.json"},
+        ):
+            with self.subTest(env=env_extra):
+                result = self._run_warn_guard(env_extra)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn("WARNING", result.stderr)
+                self.assertIn("GUARD_SURVIVED", result.stdout)
+
+    def test_warn_guard_warns_outside_home_without_aborting(self):
+        # Warn-only (same posture as the parent-/home mount warning): the
+        # startup must continue, but the operator must see that state will not
+        # survive container recreation.
+        for var in ("AO_DATA_DIR", "AO_RUN_FILE"):
+            with self.subTest(var=var):
+                result = self._run_warn_guard({var: "/tmp/ao-state"})
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"AO state path '/tmp/ao-state' is outside /home/hapi",
+                              result.stderr)
+                self.assertIn("issue #144", result.stderr)
+                self.assertIn("GUARD_SURVIVED", result.stdout)
+
+    def test_warn_guard_called_in_ao_gate_before_daemon_start(self):
+        gate_pos = self.text.find('if [ "${AO_DAEMON_ENABLED}" = "true" ]; then')
+        self.assertGreater(gate_pos, -1, "AO gate not found")
+        warn_pos = self.text.find("warn_if_ao_state_outside_home\n", gate_pos)
+        self.assertGreater(warn_pos, gate_pos, "warn guard not called in the AO gate")
+        daemon_pos = self.text.find("start_background_service \"ao daemon", gate_pos)
+        self.assertGreater(daemon_pos, -1)
+        self.assertLess(warn_pos, daemon_pos,
+                        "AO state warning must run before the daemon starts")
+
+    def test_pilot_runbook_documents_verified_guarantees(self):
+        path = REPO_ROOT / "docs" / "ao-headless-pilot.md"
+        text = path.read_text()
+        for fragment in (
+            "AO_REF=405be363",
+            "supervisor",                # daemon runs without any client
+            "Reconcile",                 # sessions survive a daemon restart
+            "run-file",                  # single queue owner
+            "/healthz",
+            "AO_DATA_DIR",               # durable state location
+            "/home/hapi",
+            "AO_DAEMON_ENABLED=true",
+            "docs/service-lifecycle.md", # not supervised: operator recovery
+            "ErrWorkspaceDirty",         # uncommitted changes are preserved
+            "rollback",                  # documented rollback to local execution
+            "tests/acceptance/ao_pilot_fixture.sh",
+        ):
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, text)
+        # The pin limitation must be explicit: no autonomous dispatch queue.
+        self.assertIn("no autonomous task queue", text)
+        self.assertIn("orchestrator", text.lower())
+        # Isolation boundaries from the issue scoping.
+        self.assertIn("isolated", text)
+        self.assertIn("not a production cutover", text)
+
+    def test_env_example_documents_ao_state_paths(self):
+        text = ENV_EXAMPLE.read_text()
+        for fragment in ("AO_DATA_DIR", "AO_RUN_FILE", "docs/ao-headless-pilot.md"):
+            self.assertIn(fragment, text)
+
+    def test_claude_md_documents_pilot(self):
+        text = CLAUDE_MD.read_text()
+        self.assertIn("docs/ao-headless-pilot.md", text)
+        self.assertIn("warn_if_ao_state_outside_home", text)
+
+
 def _parse_cli_packages():
     """Mirror install-cli.sh / build.sh parsing: (KEY, npm-spec) per real line."""
     rows = []
