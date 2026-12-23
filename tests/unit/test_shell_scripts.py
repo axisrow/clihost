@@ -623,7 +623,323 @@ class TestEntrypointRegressions(unittest.TestCase):
         self.assertIn('chown "${HAPI_USER}:${HAPI_USER}" "${HAPI_USER_HOME}"', self.text)
 
 
-class TestRunAsHapiArgvSecretHygiene(unittest.TestCase):
+class TestEntrypointSshHostKeys(unittest.TestCase):
+    """issue #143: sshd host keys must survive container recreation.
+
+    /etc/ssh lives in the ephemeral container layer, so `ssh-keygen -A` changed
+    every fingerprint on recreate and clients failed with "Host key verification
+    failed". Static pins (ssh-keygen -A is gone, the image ships no baked keys)
+    plus behavioural runs of the real ensure_ssh_host_keys extracted from
+    entrypoint.sh, with a real ssh-keygen and fake chown/chmod/install/stat so
+    the fail-closed contract is proven without root or Docker.
+    """
+
+    def setUp(self):
+        self.text = ENTRYPOINT.read_text()
+
+    def _extract_function(self):
+        match = re.search(
+            r"^ensure_ssh_host_keys\(\) \{\n.*?^\}", self.text, re.MULTILINE | re.DOTALL
+        )
+        self.assertIsNotNone(match, "ensure_ssh_host_keys not found in entrypoint.sh")
+        assert match is not None
+        return match.group(0)
+
+    def _gen_key(self, path):
+        # Real OpenSSH fixture key: ssh-keygen creates mode 600 and a parseable
+        # private key, exactly what a real store contains.
+        key_type = path.name.split("_")[2]
+        subprocess.run(
+            ["ssh-keygen", "-q", "-t", key_type, "-N", "", "-f", str(path)],
+            capture_output=True, check=True,
+        )
+
+    def _make_valid_store(self, tmp_path, key_dir):
+        key_dir.mkdir()
+        for key_type in ("ed25519", "ecdsa", "rsa"):
+            self._gen_key(key_dir / f"ssh_host_{key_type}_key")
+        return {
+            path.name: path.read_bytes()
+            for path in key_dir.iterdir()
+        }
+
+    def _run(self, make_store=None, key_dir_value=None, fake_stat_uid="0"):
+        helper = self._extract_function()
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = pathlib.Path(tmp)
+            home = tmp_path / "home" / "hapi"
+            home.mkdir(parents=True)
+            key_dir = home / ".ssh-host-keys"
+            before = None
+            extra = None
+            if make_store is not None:
+                before = make_store(tmp_path, key_dir)
+                # make_store may return a victim path (symlink scenario) for
+                # post-run inspection.
+                if isinstance(before, str):
+                    extra = before
+                    before = None
+
+            def snap(path):
+                # Snapshot INSIDE the tempdir lifetime: the test method asserts
+                # on these after _run returns, when the dir no longer exists.
+                if path.is_symlink():
+                    return {"symlink": True, "mode": None, "children": None}
+                if not path.exists():
+                    return {"symlink": False, "mode": None, "children": None}
+                if path.is_dir():
+                    return {
+                        "symlink": False,
+                        "mode": stat.S_IMODE(path.stat().st_mode),
+                        "children": sorted(child.name for child in path.iterdir()),
+                    }
+                return {
+                    "symlink": False,
+                    "mode": stat.S_IMODE(path.stat().st_mode),
+                    "bytes": path.read_bytes(),
+                }
+
+            chown_log = tmp_path / "chown.log"
+            chmod_log = tmp_path / "chmod.log"
+            install_log = tmp_path / "install.log"
+            fake_chown = tmp_path / "chown"
+            fake_chown.write_text(
+                "#!/bin/bash\n"
+                'printf "%%s\\n" "$*" >> "%s"\n' % chown_log
+            )
+            fake_chown.chmod(0o755)
+            fake_chmod = tmp_path / "chmod"
+            fake_chmod.write_text(
+                "#!/bin/bash\n"
+                'printf "%%s\\n" "$*" >> "%s"\n'
+                'exec /bin/chmod "$@"\n' % chmod_log
+            )
+            fake_chmod.chmod(0o755)
+            fake_install = tmp_path / "install"
+            fake_install.write_text(
+                "#!/bin/bash\n"
+                'printf "%%s\\n" "$*" >> "%s"\n' % install_log
+            )
+            fake_install.chmod(0o755)
+            fake_stat = tmp_path / "stat"
+            fake_stat.write_text(
+                "#!/bin/bash\n"
+                f'printf "%s\\n" "{fake_stat_uid}"\n'
+            )
+            fake_stat.chmod(0o755)
+
+            script = (
+                "set -euo pipefail\n"
+                f'SSH_HOST_KEYS_DIR="{key_dir if key_dir_value is None else key_dir_value}"\n'
+                f"{helper}\n"
+                "ensure_ssh_host_keys\n"
+            )
+            env = dict(os.environ)
+            env["PATH"] = f"{tmp_path}{os.pathsep}{env['PATH']}"
+            result = subprocess.run(
+                ["bash", "-c", script], capture_output=True, text=True,
+                env=env, cwd=tmp_path,
+            )
+            return {
+                "result": result,
+                "dir": snap(key_dir),
+                "files": {
+                    child.name: snap(child)
+                    for child in key_dir.iterdir()
+                } if key_dir.is_dir() and not key_dir.is_symlink() else {},
+                "before": before,
+                "extra": snap(pathlib.Path(extra)) if extra else None,
+                "install": install_log.read_text().splitlines()
+                if install_log.exists() else [],
+                "chmod": chmod_log.read_text().splitlines()
+                if chmod_log.exists() else [],
+                "chown": chown_log.read_text().splitlines()
+                if chown_log.exists() else [],
+            }
+
+    # --- static pins -------------------------------------------------------- #
+
+    def test_ssh_keygen_a_is_gone_and_provisioning_is_called(self):
+        self.assertNotIn("ssh-keygen -A", self.text)
+        self.assertIn("ensure_ssh_host_keys() {", self.text)
+        self.assertRegex(self.text, re.compile(r"^ensure_ssh_host_keys$", re.MULTILINE))
+        self.assertIn(": \"${SSH_HOST_KEYS_DIR:=", self.text)
+        self.assertIn("mkdir -p /var/run/sshd\nensure_ssh_host_keys", self.text)
+
+    def test_default_store_lives_on_the_home_volume(self):
+        self.assertIn("${HAPI_USER_HOME}/.ssh-host-keys", self.text)
+
+    def test_fail_closed_markers_present(self):
+        for marker in (
+            "must be an absolute path",
+            "is a symlink or not a directory",
+            "is not owned by root",
+            "is incomplete",
+            "is corrupt or unreadable",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.text)
+
+    def test_keys_are_root_only(self):
+        helper = self._extract_function()
+        self.assertIn("chmod 700 \"${key_dir}\"", helper)
+        self.assertIn("chmod 600 \"${key_path}\"", helper)
+        self.assertIn("install -m 600 -o root -g root", helper)
+        self.assertIn("stat -c '%u'", helper)
+
+    def test_dockerfile_strips_baked_host_keys(self):
+        self.assertIn("rm -f /etc/ssh/ssh_host_*", DOCKERFILE.read_text())
+
+    # --- behavioural: the real function against real ssh-keygen -------------- #
+
+    def test_fresh_store_generates_keys_and_installs_them(self):
+        out = self._run()
+        self.assertEqual(out["result"].returncode, 0, out["result"].stderr)
+        # Progress messages follow the entrypoint convention (stdout), errors stderr.
+        self.assertIn("Generating new SSH host keys", out["result"].stdout)
+        self.assertIn("SSH host key store created at", out["result"].stdout)
+        for key_type in ("ed25519", "ecdsa", "rsa"):
+            key = f"ssh_host_{key_type}_key"
+            with self.subTest(key=key_type):
+                self.assertIn(key, out["files"], f"{key} missing")
+                self.assertEqual(out["files"][key]["mode"], 0o600)
+                self.assertIn(f"/etc/ssh/{key}", "\n".join(out["install"]))
+        # The dir-mode snapshot proves the root chmod 700 ran on the store.
+        self.assertEqual(out["dir"]["mode"], 0o700)
+
+    def test_existing_store_preserves_keys_and_installs_them(self):
+        out = self._run(make_store=self._make_valid_store)
+        self.assertEqual(out["result"].returncode, 0, out["result"].stderr)
+        self.assertIn("fingerprints preserved", out["result"].stdout)
+        self.assertNotIn("Generating new SSH host keys", out["result"].stdout)
+        for name, content in out["before"].items():
+            with self.subTest(key=name):
+                self.assertIn(name, out["files"])
+                self.assertEqual(
+                    out["files"][name]["bytes"], content,
+                    "stored key content changed",
+                )
+                if not name.endswith(".pub"):
+                    self.assertIn(
+                        f"/etc/ssh/{name}", "\n".join(out["install"])
+                    )
+
+    def test_incomplete_store_fails_loudly(self):
+        def make_store(tmp_path, key_dir):
+            key_dir.mkdir()
+            self._gen_key(key_dir / "ssh_host_ed25519_key")
+
+        out = self._run(make_store=make_store)
+        self.assertNotEqual(out["result"].returncode, 0, out["result"].stdout)
+        self.assertIn("is incomplete", out["result"].stderr)
+        self.assertIn("ssh_host_rsa_key", out["result"].stderr)
+        self.assertEqual(out["install"], [])
+
+    def test_corrupt_key_fails_loudly_without_replacement(self):
+        def make_store(tmp_path, key_dir):
+            key_dir.mkdir()
+            for key_type in ("ed25519", "ecdsa", "rsa"):
+                path = key_dir / f"ssh_host_{key_type}_key"
+                if key_type == "ed25519":
+                    path.write_text("garbage, not a key\n")
+                else:
+                    self._gen_key(path)
+            return {"ssh_host_ed25519_key": (key_dir / "ssh_host_ed25519_key").read_bytes()}
+
+        out = self._run(make_store=make_store)
+        self.assertNotEqual(out["result"].returncode, 0, out["result"].stdout)
+        self.assertIn("is corrupt or unreadable", out["result"].stderr)
+        self.assertIn("ssh_host_ed25519_key", out["result"].stderr)
+        self.assertEqual(out["install"], [])
+        self.assertEqual(
+            out["files"]["ssh_host_ed25519_key"]["bytes"],
+            out["before"]["ssh_host_ed25519_key"],
+            "corrupt key was silently replaced",
+        )
+
+    def test_symlink_store_is_refused(self):
+        def make_store(tmp_path, key_dir):
+            victim = tmp_path / "victim"
+            victim.mkdir()
+            key_dir.symlink_to(victim)
+            return str(victim)
+
+        out = self._run(make_store=make_store)
+        self.assertNotEqual(out["result"].returncode, 0, out["result"].stdout)
+        self.assertIn("is a symlink or not a directory", out["result"].stderr)
+        self.assertTrue(out["dir"]["symlink"], "planted symlink was replaced")
+        # The victim was never written through: still empty, mode untouched.
+        self.assertEqual(out["extra"]["children"], [])
+        self.assertEqual(out["extra"]["mode"], 0o755)
+
+    def test_symlinked_key_file_is_refused(self):
+        def make_store(tmp_path, key_dir):
+            key_dir.mkdir()
+            for key_type in ("ed25519", "ecdsa", "rsa"):
+                self._gen_key(key_dir / f"ssh_host_{key_type}_key")
+            victim = tmp_path / "key-victim"
+            victim.write_text("victim bytes")
+            (key_dir / "ssh_host_ed25519_key").unlink()
+            (key_dir / "ssh_host_ed25519_key").symlink_to(victim)
+
+        out = self._run(make_store=make_store)
+        self.assertNotEqual(out["result"].returncode, 0, out["result"].stdout)
+        self.assertIn("is a symlink", out["result"].stderr)
+        self.assertEqual(out["install"], [])
+        self.assertNotIn(
+            "ssh_host_ed25519_key", "\n".join(out["chmod"]),
+            "chmod followed the key symlink",
+        )
+
+    def test_pub_file_without_private_key_fails_loudly(self):
+        def make_store(tmp_path, key_dir):
+            key_dir.mkdir()
+            for key_type in ("ed25519", "ecdsa", "rsa"):
+                self._gen_key(key_dir / f"ssh_host_{key_type}_key")
+            # Interrupted-generation straggler: all privates gone, one .pub left
+            # behind — must not re-generate on top of an orphaned identity.
+            for key_type in ("ed25519", "ecdsa", "rsa"):
+                (key_dir / f"ssh_host_{key_type}_key").unlink()
+
+        out = self._run(make_store=make_store)
+        self.assertNotEqual(out["result"].returncode, 0, out["result"].stdout)
+        self.assertIn("without its private key", out["result"].stderr)
+        self.assertEqual(out["install"], [])
+
+    def test_relative_store_path_is_rejected(self):
+        out = self._run(key_dir_value="relative/path")
+        self.assertNotEqual(out["result"].returncode, 0, out["result"].stdout)
+        self.assertIn("must be an absolute path", out["result"].stderr)
+        self.assertEqual(out["install"], [])
+
+    def test_non_root_owned_store_is_refused(self):
+        out = self._run(make_store=self._make_valid_store, fake_stat_uid="999")
+        self.assertNotEqual(out["result"].returncode, 0, out["result"].stdout)
+        self.assertIn("is not owned by root", out["result"].stderr)
+        self.assertEqual(out["install"], [])
+
+
+class TestSshHostKeyDocs(unittest.TestCase):
+    """issue #143 docs: storage setup for Docker and Dokku, migration of
+    existing keys before the first update, and explicit rotation."""
+
+    def test_env_example_documents_ssh_host_keys_dir(self):
+        self.assertRegex(
+            ENV_EXAMPLE.read_text(),
+            re.compile(r"^#?\s*SSH_HOST_KEYS_DIR=", re.MULTILINE),
+        )
+
+    def test_docs_document_persistence_migration_and_rotation(self):
+        for path in (README, CLAUDE_MD):
+            text = path.read_text()
+            with self.subTest(doc=path.name):
+                self.assertIn("SSH_HOST_KEYS_DIR", text)
+                self.assertIn(".ssh-host-keys", text)
+                self.assertRegex(text, re.compile(r"ротаци", re.IGNORECASE))
+                self.assertRegex(text, re.compile(r"перенос", re.IGNORECASE))
+
+
+
     """Behavioural regression for the #82 review (cycle 1 C1/C2 + cycle 2): a
     secret handed to run_as_hapi_argv must reach the child via the ENVIRONMENT and
     its VALUE must NEVER appear in any argv — not even briefly as `env NAME=VALUE`
@@ -1471,6 +1787,20 @@ class TestClihostSyncScript(unittest.TestCase):
         self.assertNotIn(".claude", joined)
         self.assertNotIn(".ssh", joined)
         self.assertNotIn("settings.json", joined)
+
+    def test_host_key_store_is_never_included_in_sync(self):
+        # issue #143: the container's sshd host-key store must never cross the
+        # sync contract. The include-only list already excludes it — pin that
+        # against a future include-path regression, for all directions.
+        for args in (["pull"], ["ssh"], ["ssh", "push"]):
+            with self.subTest(args=args):
+                out = self._run_sync(
+                    args,
+                    make_local=self._make_ssh_material,
+                    make_remote=self._make_ssh_material,
+                )
+                self.assertEqual(out["result"].returncode, 0, out["result"].stderr)
+                self.assertNotIn(".ssh-host-keys", "\n".join(out["rsync_args"]))
 
     def test_remote_symlink_guard_refuses_to_follow_target(self):
         def make_remote(home):

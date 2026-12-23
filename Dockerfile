@@ -12,7 +12,11 @@ ARG INSTALL_AGY=true
 
 FROM debian:bookworm-slim AS runtime-base
 
-# Install Node.js 22.x directly from Node.js official binary
+# Install Node.js 22.x directly from Node.js official binary. The same layer
+# also strips the host keys Debian's openssh-server postinst generates during
+# `apt-get install` (issue #143): host keys must never be baked into the image —
+# every deployment provisions its own per-instance keys at runtime
+# (SSH_HOST_KEYS_DIR in entrypoint.sh).
 RUN NODE_VERSION="22.14.0" && \
     ARCH="$(uname -m)" && \
     if [ "$ARCH" = "aarch64" ]; then \
@@ -25,6 +29,7 @@ RUN NODE_VERSION="22.14.0" && \
     fi && \
     apt-get update && \
     apt-get install -y --no-install-recommends bubblewrap ca-certificates curl gh git libatomic1 openssh-server python3-pip python3-venv rsync tini tmux util-linux xz-utils && \
+    rm -f /etc/ssh/ssh_host_* && \
     { for i in 1 2 3 4 5; do curl -fsSLO "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.xz" && break || sleep 10; done } && \
     tar -xJf "node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.xz" -C /usr/local --strip-components=1 --no-same-owner && \
     rm "node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.xz" && \
