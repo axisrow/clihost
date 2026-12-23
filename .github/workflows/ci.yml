@@ -156,11 +156,19 @@ jobs:
       - name: Build worker image
         run: bin/clihost-sandbox.sh build-image
 
+      - name: Build codex pilot image
+        run: bin/clihost-sandbox.sh build-image --codex
+
       - name: Run offline sandbox QA fixture
         # Acceptance 1 + 3 of issue #135: non-root workers with fresh HOMEs,
         # isolated workspaces, no docker socket, no network, real limits,
         # independent stop, TTL watchdog. Offline by design (--network none).
         run: bin/clihost-sandbox.sh smoke
+
+      - name: Run codex app-server pilot
+        # Acceptance 2: externalSandbox supplied by the trusted controller,
+        # read-only checkout enforced, no credentials, no model turn.
+        run: bin/clihost-sandbox.sh codex-pilot
 
       - name: Clean up sandbox workers
         if: always()

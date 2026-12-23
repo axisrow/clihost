@@ -249,7 +249,7 @@ class TestSandboxLibCli(unittest.TestCase):
 class TestClihostSandboxDispatcher(unittest.TestCase):
     """Behavioural runs of bin/clihost-sandbox.sh against a fake docker."""
 
-    def _fake_docker(self, tmp_path, selfcheck_output=None):
+    def _fake_docker(self, tmp_path, selfcheck_output=None, codex_output=None):
         log = tmp_path / "docker.log"
         log.write_text("")
         state = tmp_path / "stopped"
@@ -268,6 +268,14 @@ class TestClihostSandboxDispatcher(unittest.TestCase):
             "ok pids-limit spawned=7 attempted=200",
         ])
         (tmp_path / "selfcheck.txt").write_text(canned_selfcheck + "\n")
+        (tmp_path / "codex-probe.txt").write_text((codex_output if codex_output is not None else "\n".join([
+            "ok checkout-read-task",
+            "ok checkout-write-blocked",
+            "ok codex-present version=codex 0.180.0",
+            "ok codex-internal-sandbox internal sandbox usable on top of the external one",
+            "ok codex-appserver",
+            "ok codex-threadsandbox thread started under the controller-supplied policy",
+        ])) + "\n")
         for name, cpus, memory_mb, pids, binds in (
             ("smoke-a", 0.5, 256, 64, True),
             ("smoke-b", 1, 512, 32, False),
@@ -295,9 +303,14 @@ first_sbx_name() {
 case "${1:-}" in
   version) echo "29.9.2-fake" ;;
   image) exit 0 ;;
+  build) echo "built" ;;
   run) echo "fake-container-id" ;;
   exec)
     for a in "$@"; do
+      if [ "$a" = "sbx-codex-probe" ] || [ "$a" = "/usr/local/bin/sbx-codex-probe" ]; then
+        cat "$fake_dir/codex-probe.txt"
+        exit 0
+      fi
       if [ "$a" = "sbx-selfcheck" ] || [ "$a" = "/usr/local/bin/sbx-selfcheck" ]; then
         cat "$fake_dir/selfcheck.txt"
         exit 0
@@ -330,14 +343,14 @@ esac
         fake.chmod(stat.S_IRWXU)
         return log
 
-    def _run_seq(self, seq, selfcheck_output=None):
+    def _run_seq(self, seq, selfcheck_output=None, codex_output=None):
         """Run a sequence of dispatcher invocations in ONE shared environment
         (same fake docker, state dir, spec files). A callable item runs
         mid-sequence inside the shared tmp dir (for spec tampering etc).
         Returns (results, specs, docker_log_text)."""
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = pathlib.Path(tmp)
-            log_path = self._fake_docker(tmp_path, selfcheck_output)
+            log_path = self._fake_docker(tmp_path, selfcheck_output, codex_output)
             env = dict(os.environ)
             env["SANDBOX_STATE_DIR"] = str(tmp_path / "state")
             env["SANDBOX_IMAGE"] = "clihost-sbx-worker:fake"
@@ -361,10 +374,10 @@ esac
             } if spec_dir.is_dir() else {}
             return results, specs, log_path.read_text()
 
-    def _with_fake(self, args, selfcheck_output=None):
+    def _with_fake(self, args, selfcheck_output=None, codex_output=None):
         """Single dispatcher invocation against the fake docker; returns
         (result, specs, docker_log_text) — the temp dir is already gone."""
-        results, specs, log = self._run_seq([args], selfcheck_output)
+        results, specs, log = self._run_seq([args], selfcheck_output, codex_output)
         return results[0], specs, log
 
     def test_help_prints_usage_and_bare_invocation_exits_two(self):
@@ -483,6 +496,49 @@ esac
             self.assertIn("--network none", line)
             self.assertNotRegex(line, r"-p( |$)|--publish|-P( |$)")
 
+    def test_codex_pilot_build_image_and_run_offline(self):
+        # issue #135 acceptance 2: gated codex image build + pilot receipt.
+        results, specs, log = self._run_seq([
+            ["build-image", "--codex"],
+            ["codex-pilot"],
+        ])
+        self.assertEqual(results[0].returncode, 0, results[0].stderr)
+        build_line = [line for line in log.splitlines()
+                      if line.startswith("docker build")][0]
+        self.assertIn("--build-arg INSTALL_CODEX=true", build_line)
+        self.assertIn("clihost-sbx-worker-codex:local", build_line)
+        self.assertEqual(results[1].returncode, 0, results[1].stdout + results[1].stderr)
+        receipt = json.loads(results[1].stdout)
+        self.assertEqual(receipt["verdict"], "pass")
+        check_names = {c["check"] for c in receipt["checks"]}
+        for expected in (
+            "codex:checkout-read-task",
+            "codex:checkout-write-blocked",
+            "codex:codex-present",
+            "codex:codex-internal-sandbox",
+            "codex:codex-appserver",
+            "codex:codex-threadsandbox",
+        ):
+            self.assertIn(expected, check_names)
+        self.assertIn("supplied by the trusted controller", receipt["meta"]["sandbox_policy"])
+        run_lines = [line for line in log.splitlines() if line.startswith("docker run")]
+        self.assertEqual(len(run_lines), 1, log)
+        self.assertIn("--network none", run_lines[0])
+        self.assertIn("/checkout", run_lines[0])
+        self.assertIn("clihost-sbx-worker-codex:local", run_lines[0])
+
+    def test_codex_pilot_fails_closed_on_probe_failure(self):
+        failing = "\n".join([
+            "ok checkout-read-task",
+            "FAIL checkout-write-blocked wrote into the read-only checkout",
+        ])
+        result, _, _ = self._with_fake(["codex-pilot"], codex_output=failing)
+        self.assertNotEqual(result.returncode, 0)
+        receipt = json.loads(result.stdout)
+        self.assertEqual(receipt["verdict"], "fail")
+        failed = {c["check"] for c in receipt["checks"] if not c["pass"]}
+        self.assertIn("codex:checkout-write-blocked", failed)
+
     def test_smoke_fails_closed_when_a_selfcheck_check_fails(self):
         failing = "\n".join([
             "ok uid-non-root",
@@ -589,19 +645,69 @@ class TestSandboxStaticContracts(unittest.TestCase):
                       self.worker_dockerfile)
         self.assertNotRegex(self.worker_dockerfile,
                             re.compile(r"(TOKEN|PASSWORD|SECRET|KEY\s*=)"))
-        # no docker CLI or harness installs on the worker base image
+        # no docker CLI installs on the worker image
         self.assertNotRegex(self.worker_dockerfile,
                             re.compile(r"apt-get install[^\n]*\bdocker\b"))
         # network fetches follow the repo retry convention
         self.assertIn("for i in 1 2 3 4 5", self.worker_dockerfile)
-        self.assertNotIn("npm", self.worker_dockerfile)
-        self.assertNotIn("pip", self.worker_dockerfile)
+
+    def test_codex_layer_is_gated_like_every_install_key(self):
+        # issue #135 pilot: the Codex layer is a build-time gated addition on
+        # the same runtime; the default build stays harness-free.
+        for marker in (
+            "ARG INSTALL_CODEX=false",
+            "FROM debian:bookworm-slim AS runtime-false",
+            "FROM node:22-bookworm-slim AS runtime-true",
+            "FROM runtime-${INSTALL_CODEX} AS runtime",
+            'case "${INSTALL_CODEX}" in',
+            "Skipping Codex (INSTALL_CODEX=false)",
+            "INSTALL_CODEX='${INSTALL_CODEX}' is invalid",
+            "npm install -g @openai/codex@latest",
+            "COPY codex-probe.sh /usr/local/bin/sbx-codex-probe",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.worker_dockerfile)
+        # the npm install sits ONLY inside the strict gate's true branch
+        npm_pos = self.worker_dockerfile.index("npm install -g @openai/codex")
+        gate_pos = self.worker_dockerfile.index('case "${INSTALL_CODEX}" in')
+        gate_end = self.worker_dockerfile.index("esac", gate_pos)
+        self.assertGreater(npm_pos, gate_pos)
+        self.assertLess(npm_pos, gate_end)
+
+    def test_codex_probe_pins_the_pilot_contract(self):
+        # issue #135 acceptance 2, executed inside the worker container.
+        self.codex_probe = (REPO_ROOT / "sandbox" / "codex-probe.sh").read_text()
+        for marker in (
+            "codex-present",
+            # read-only task succeeds (container boundary is the sandbox)
+            "checkout-read-task",
+            "checkout-write-blocked",
+            # diagnostic: is codex's own sandbox usable inside the container
+            "codex-internal-sandbox",
+            # app-server handshake + controller-supplied sandbox policy
+            "codex app-server",
+            '"method":"initialize"',
+            '"method":"initialized"',
+            '"method":"thread/start"',
+            "sandboxPolicy",
+            "codex-appserver",
+            "codex-threadsandbox",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.codex_probe)
+        # no real credentials and no model turn in the pilot probe
+        for forbidden in ("apiKey", "OPENAI_API_KEY", "login", "turn/start"):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden, self.codex_probe)
 
     def test_ci_runs_the_worker_sandbox_smoke(self):
         ci = CI_YML.read_text()
         self.assertIn("worker-sandbox-smoke", ci)
         self.assertIn("clihost-sandbox.sh smoke", ci)
         self.assertIn("clihost-sandbox.sh build-image", ci)
+        # issue #135 acceptance 2 runs in CI too (offline codex pilot)
+        self.assertIn("clihost-sandbox.sh build-image --codex", ci)
+        self.assertIn("clihost-sandbox.sh codex-pilot", ci)
 
     def test_claude_md_documents_the_sandbox(self):
         docs = CLAUDE_MD.read_text()
