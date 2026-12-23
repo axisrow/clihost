@@ -39,14 +39,20 @@
   <main id="content">
     <section class="hero" aria-labelledby="headline">
       <h1 id="headline"><span data-i18n="hero1">Ноутбук закрыт,</span> <span data-i18n="hero2">агент работает&nbsp;24/7</span></h1>
-      <p><span data-i18n="run">Запустите Claude Code или Codex на своём сервере.</span>
-        <span data-i18n="resume">Вернитесь в&nbsp;ту&nbsp;же сессию с любого устройства.</span></p>
-      <a class="primary" href="https://github.com/axisrow/clihost#quick-start">
-        <span data-i18n="start">Быстрый старт</span>
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true">
-          <path d="M2 12h19m-8-8 8 8-8 8"/>
-        </svg>
-      </a>
+      <p><span data-i18n="run">Запустите Claude Code или Codex на&nbsp;сервере.</span>
+        <span data-i18n="access">Агенту не&nbsp;нужен полный доступ к&nbsp;ноутбуку.</span></p>
+      <div class="actions">
+        <a class="primary" href="#cloud">
+          <span data-i18n="free">Получить бесплатный CLIHost</span>
+          <small data-i18n="soon">Скоро</small>
+        </a>
+        <a class="self" href="https://github.com/axisrow/clihost#quick-start">
+          <span data-i18n="start">Быстрый старт на&nbsp;своём сервере</span>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true">
+            <path d="M2 12h19m-8-8 8 8-8 8"/>
+          </svg>
+        </a>
+      </div>
       <img class="device" id="device" width="1896" height="830" alt="" fetchpriority="high">
       <script>
         const platform = navigator.userAgentData?.platform || navigator.platform;
@@ -55,24 +61,90 @@
       <noscript><img class="device" width="1895" height="830" src="pc.webp" alt=""></noscript>
     </section>
 
-    <section class="session" aria-labelledby="session-title">
-      <div class="row">
-        <div>
-          <h2 id="session-title" data-i18n="session">В авиарежиме только&nbsp;вы</h2>
-          <p><span data-i18n="awake">Можно, конечно, не&nbsp;закрывать ноутбук. Можно даже запустить в&nbsp;терминале</span> <code>caffeinate</code><span data-i18n="wifi">, чтобы Mac не&nbsp;уснул. Вот только Wi‑Fi на&nbsp;борту от&nbsp;этого не&nbsp;появится.</span></p>
-          <p data-i18n="example">Перед вылетом дайте агенту задачу в&nbsp;CLIHost. Пока вы летите, он работает на&nbsp;вашем сервере. После посадки откройте тот&nbsp;же терминал с&nbsp;телефона.</p>
+    <section class="session" id="session-title" aria-labelledby="scenarios">
+      <div class="stories">
+        <h2 id="scenarios" class="sr-only" data-i18n="scenarios">Сценарии</h2>
+        <div class="choices" role="group" aria-labelledby="scenarios" hidden>
+          <button type="button" aria-controls="desk" aria-pressed="true" data-i18n="desk">За столом</button>
+          <button type="button" aria-controls="flight" aria-pressed="false" data-i18n="flight">Самолёт</button>
+          <button type="button" aria-controls="ride" aria-pressed="false" data-i18n="ride">Велосипед</button>
+          <button type="button" aria-controls="shop" aria-pressed="false" data-i18n="shop">Магазин</button>
+          <button type="button" aria-controls="cafe" aria-pressed="false" data-i18n="cafe">Кафе</button>
         </div>
-        <figure class="terminal">
-          <figcaption>
-            <span>server / ttyd1</span>
-            <span data-i18n="demo">Пример</span>
-          </figcaption>
-          <pre><code><span class="prompt" aria-hidden="true">›</span> <span data-i18n="task">Купон срабатывает дважды. Исправь ошибку и запусти тесты.</span>
-
-<span class="prompt">$</span> pytest -q
+        <div class="story" aria-live="polite">
+          <div id="desk" class="scene">
+            <img src="scenes/desk.webp" width="1448" height="1086" loading="lazy" alt="Мужчина сидит за пустым столом и показывает обе ладони." data-i18n="deskAlt">
+            <div>
+              <h2 data-i18n="deskTitle">Руки вот они. А&nbsp;агент работает.</h2>
+              <p data-i18n="deskText">Попросил исправить ошибку со&nbsp;скидкой и&nbsp;закрыл вкладку. Агент уже гоняет тесты на&nbsp;сервере. Открою тот&nbsp;же терминал с&nbsp;телефона.</p>
+            </div>
+          </div>
+          <div id="flight" class="scene" hidden>
+            <img src="scenes/flight.webp" width="1448" height="1086" loading="lazy" alt="Пассажир в наушниках смотрит в иллюминатор." data-i18n="flightAlt">
+            <div>
+              <h2 data-i18n="flightTitle">В авиарежиме только&nbsp;вы</h2>
+              <p data-i18n="flightText">Команда caffeinate не&nbsp;даст Mac уснуть, но&nbsp;Wi‑Fi на&nbsp;борту не&nbsp;добавит. Ноутбук лежит в&nbsp;рюкзаке на&nbsp;полке, а&nbsp;агент работает на&nbsp;сервере. Проверю результат после посадки.</p>
+            </div>
+          </div>
+          <div id="ride" class="scene" hidden>
+            <img src="scenes/ride.webp" width="1448" height="1086" loading="lazy" alt="Велосипедистка едет вдоль озера." data-i18n="rideAlt">
+            <div>
+              <h2 data-i18n="rideTitle">Я кручу педали. Агент гоняет тесты.</h2>
+              <p data-i18n="rideText">Перед выездом попросила агента проверить, почему не&nbsp;работает вход. Ноутбук остался дома. На&nbsp;привале посмотрю с&nbsp;телефона, что он нашёл.</p>
+            </div>
+          </div>
+          <div id="shop" class="scene" hidden>
+            <img src="scenes/shop.webp" width="1448" height="1086" loading="lazy" alt="Мужчина заглядывает в тележку с продуктами." data-i18n="shopAlt">
+            <div>
+              <h2 data-i18n="shopTitle">За молоком. Без&nbsp;ноутбука.</h2>
+              <p data-i18n="shopText">Я и&nbsp;правда возил открытый ноутбук в&nbsp;тележке, чтобы агент не&nbsp;остановился. Теперь агент на&nbsp;сервере, а&nbsp;в&nbsp;тележке только продукты.</p>
+            </div>
+          </div>
+          <div id="cafe" class="scene" hidden>
+            <img src="scenes/cafe.webp" width="1448" height="1086" loading="lazy" alt="Мужчина перевернул пустую чашку над блюдцем." data-i18n="cafeAlt">
+            <div>
+              <h2 data-i18n="cafeTitle">Кофе закончился. Codex ещё думал.</h2>
+              <p data-i18n="cafeText">За&nbsp;час в&nbsp;кафе Codex изучил проект, составил план и&nbsp;не&nbsp;написал ни&nbsp;строчки кода. А&nbsp;почему я весь этот час сидел рядом? С&nbsp;этого вопроса начался CLIHost.</p>
+            </div>
+          </div>
+          <figure class="terminal">
+            <figcaption>
+              <span>server / ttyd1</span>
+              <span data-i18n="demo">Пример</span>
+            </figcaption>
+            <pre id="desk-output"><code><span class="prompt">$</span> pytest -q tests/coupon
 <span class="progress" aria-hidden="true">........................</span>
 <span class="result">24 passed in 3.42s</span></code></pre>
-        </figure>
+            <pre id="flight-output" hidden><code><span class="prompt">$</span> pytest -q tests/api
+<span class="progress" aria-hidden="true">....................</span>
+<span class="result">20 passed in 7.61s</span></code></pre>
+            <pre id="ride-output" hidden><code><span class="prompt">$</span> pytest -q tests/login
+<span class="progress" aria-hidden="true">................</span>
+<span class="result">16 passed in 2.85s</span></code></pre>
+            <pre id="shop-output" hidden><code><span class="prompt">$</span> pytest -q tests/cart
+<span class="progress" aria-hidden="true">............</span>
+<span class="result">12 passed in 1.07s</span></code></pre>
+            <pre id="cafe-output" hidden><code><span class="prompt">$</span> git diff HEAD | wc -l
+
+<span class="result">0</span></code></pre>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="row security" aria-labelledby="security">
+      <div>
+        <h2 id="security" data-i18n="security">Зачем агенту ваши личные файлы?</h2>
+        <p data-i18n="localRisk">Вы просите исправить ошибку в&nbsp;коде. С&nbsp;полным доступом на&nbsp;ноутбуке агент может прочитать документы из&nbsp;«Загрузок» или по&nbsp;ошибке удалить файлы другого проекта.</p>
+        <p data-i18n="remote">В CLIHost Cloud агент будет работать на&nbsp;сервере. Само по&nbsp;себе подключение через браузер не&nbsp;даёт ему доступа к&nbsp;папкам ноутбука.</p>
+      </div>
+      <div id="cloud" tabindex="-1">
+        <h3 id="cloudtitle">CLIHost Cloud</h3>
+        <p data-i18n="closed">Готовим бесплатную закрытую альфу с&nbsp;веб-терминалом, API и&nbsp;входом через GitHub. Запись пока не&nbsp;открыта. Ссылка на&nbsp;заявку появится здесь.</p>
+        <details>
+          <summary data-i18n="limits">Какие данные увидит агент?</summary>
+          <p data-i18n="scope">Загруженные файлы и&nbsp;токены могут быть доступны агенту. Передавайте только нужный проект и&nbsp;ограничьте права токена одним репозиторием.</p>
+        </details>
       </div>
     </section>
 
@@ -89,14 +161,6 @@
 cd clihost
 docker build -t clihost .</code></pre>
         <p class="included" data-i18n="included">В Docker-образ уже входят Claude Code, Codex, OpenCode, tmux и&nbsp;SSH.</p>
-      </div>
-    </section>
-
-    <section class="row" id="cloud" aria-labelledby="cloudtitle">
-      <h2 id="cloudtitle">CLIHost Cloud</h2>
-      <div>
-        <p data-i18n="cloudCopy">Готовим бесплатную закрытую альфу для тех, у кого нет своего сервера. Планируем добавить вход через GitHub, веб-терминал и&nbsp;API.</p>
-        <p class="status" data-i18n="closed">Запись в список ожидания ещё не&nbsp;открыта.</p>
       </div>
     </section>
   </main>

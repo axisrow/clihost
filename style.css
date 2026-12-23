@@ -27,7 +27,7 @@ a:hover, select:hover { color: var(--blue) }
 .skip:focus { display: block; padding: 10px; text-align: center }
 
 header { border-bottom: 1px solid var(--line) }
-nav, footer, .brand, .nav-link, .primary {
+nav, footer, .brand, .nav-link, .actions, .actions a {
   display: flex;
   align-items: center;
 }
@@ -98,23 +98,31 @@ p { color: var(--muted); text-wrap: pretty }
   text-wrap: balance;
 }
 .hero p span { display: block }
-.primary {
+.actions {
   position: relative;
   z-index: 1;
-  width: fit-content;
-  margin: clamp(24px, 2.15vw, 38px) auto 0;
-  gap: .9em;
-  padding: .8em 1.55em;
-  border-radius: 10px;
-  background: var(--blue);
-  color: white;
-  font-size: clamp(18px, 1.72vw, 28px);
-  font-weight: 650;
+  justify-content: center;
+  gap: 14px;
+  padding-inline: 8px;
+  margin-top: clamp(24px, 2.15vw, 38px);
+  font-size: clamp(16px, 1.34vw, 22px);
+  font-weight: 630;
   letter-spacing: -.025em;
-  line-height: 1.2;
+  line-height: 1.25;
 }
-.primary svg { width: 1.05em; height: auto }
+.actions a {
+  justify-content: center;
+  gap: .6em;
+  min-height: 50px;
+  padding: .92em 1.35em;
+  border-radius: 10px;
+}
+.primary { background: var(--blue); color: white }
+.primary small { font-size: .73em; font-weight: 500; border-left: 1px solid #ffffff80; padding-left: .8em }
 .primary:hover { color: white; background: #003ed2 }
+.self { background: white; box-shadow: inset 0 0 0 1px #bbc8da }
+.self:hover { box-shadow: inset 0 0 0 1px var(--blue) }
+.self svg { width: 1em; height: auto }
 .device {
   display: block;
   width: min(89%, 1710px);
@@ -126,8 +134,46 @@ p { color: var(--muted); text-wrap: pretty }
 :lang(zh-Hans):is(h1, h2, .hero p) { letter-spacing: normal }
 
 .session { background: var(--mist) }
-.row p + p:not(.status) { margin-top: 1em }
-.session p code { font: .94em ui-monospace, Menlo, Consolas, monospace; color: var(--ink) }
+.row p + p { margin-top: 1em }
+.stories { width: min(88%, 1200px); margin: auto; padding: clamp(32px, 4vw, 72px) 0 clamp(56px, 6vw, 100px) }
+.choices:not([hidden]) {
+  display: flex;
+  justify-content: center;
+  gap: clamp(16px, 3vw, 56px);
+  margin-bottom: clamp(28px, 3vw, 52px);
+}
+.choices button {
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: 10px 0;
+  min-height: 44px;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: -.025em;
+  cursor: pointer;
+}
+.choices button:hover, .choices [aria-pressed="true"] { color: var(--blue) }
+.choices [aria-pressed="true"] { border-color: currentColor }
+.story {
+  display: grid;
+  grid-template-columns: 50% 44%;
+  justify-content: space-between;
+  row-gap: 22px;
+}
+.scene:not([hidden]) { display: contents }
+.scene img {
+  grid-area: 1 / 1 / 3 / 2;
+  width: 100%;
+  height: auto;
+  align-self: center;
+  border-radius: 16px;
+}
+.scene > div { grid-area: 1 / 2; align-self: end }
+.terminal { grid-area: 2 / 2; align-self: start }
+.terminal pre { padding: 16px 24px; line-height: 1.65 }
+
 .row {
   display: grid;
   grid-template-columns: 41% 50%;
@@ -139,6 +185,7 @@ p { color: var(--muted); text-wrap: pretty }
 }
 h2 { font-size: clamp(36px, 3.3vw, 52px); font-weight: 700 }
 h2 + p { margin-top: 20px }
+h3 { font-size: 24px; letter-spacing: -.03em; margin: 0 0 12px }
 .text-link {
   display: inline-block;
   margin-top: 20px;
@@ -152,7 +199,7 @@ h2 + p { margin-top: 20px }
 figcaption {
   display: flex;
   justify-content: space-between;
-  padding: 14px 28px;
+  padding: 10px 24px;
   border-bottom: 1px solid #2a384f;
   font-size: 14px;
   color: #bfccde;
@@ -164,7 +211,7 @@ pre {
   overflow-wrap: anywhere;
 }
 code { font: inherit }
-.terminal pre { text-wrap: balance }
+
 .prompt { color: #80aeff }
 .progress { display: inline-block; vertical-align: bottom; overflow: hidden }
 .result { color: #79e1b4 }
@@ -173,7 +220,7 @@ code { font: inherit }
   .demo .result { animation: passed 3.42s step-end both }
   .demo.waiting .progress, .demo.waiting .result { animation-play-state: paused }
 }
-@keyframes tests { from { width: 0 } to { width: 24ch } }
+@keyframes tests { from { max-width: 0 } to { max-width: 24ch } }
 @keyframes passed { from { opacity: 0 } to { opacity: 1 } }
 .build {
   background: var(--mist);
@@ -181,8 +228,12 @@ code { font: inherit }
   font-size: clamp(13px, 1.04vw, 16px);
 }
 .included { margin-top: 16px; font-size: 16px }
-#cloud { border-top: 1px solid var(--line) }
-.status { margin-top: 14px; color: var(--ink); font-weight: 550; text-wrap: balance }
+.security { border-bottom: 1px solid var(--line) }
+#cloud { scroll-margin-top: 15vh }
+details { margin-top: 18px; font-size: 16px }
+summary { font-weight: 600; cursor: pointer }
+summary:hover { color: var(--blue) }
+details p { margin-top: 10px }
 footer {
   width: min(88%, 1200px);
   padding: 32px 0;
@@ -194,21 +245,27 @@ footer strong { margin-right: auto }
 @media (min-width: 1024px) and (min-aspect-ratio: 5/3) {
   .hero { padding-top: 1.8vw }
   .hero p { margin-top: .9vw; font-size: min(1.85vw, 32px) }
-  .primary { margin-top: 1.45vw; font-size: clamp(18px, 1.45vw, 25px) }
+  .actions { margin-top: 1.45vw }
 }
 @media (max-width: 960px) {
+  .stories { max-width: 640px }
+  .story { grid-template-columns: 1fr }
+  .scene img, .scene > div, .terminal { grid-area: auto }
+  .scene img { max-width: 520px; justify-self: center }
   .row { grid-template-columns: 1fr; gap: 30px; max-width: 640px }
   .hero { padding-top: 60px }
   .device { width: 96%; margin-top: 12px }
 }
 @media (max-width: 700px) {
   body { font-size: 16px }
+  .choices:not([hidden]) { justify-content: space-between; gap: 6px; font-size: clamp(12px, 3.65vw, 16px) }
+  .terminal pre, .terminal figcaption { padding-inline: 18px }
   nav { width: 91%; gap: clamp(12px, 4.5vw, 26px); font-size: 15px; min-height: 60px }
   .brand { font-size: 22px }
   .compact { display: block }
   .nav-link span { position: absolute; clip-path: inset(50%) }
   .external { width: 12px }
-  .hero { padding: clamp(46px, 8vh, 76px) 0 48px }
+  .hero { padding: clamp(32px, 7vh, 76px) 0 48px }
   h1 { font-size: clamp(28px, 9.25vw, 60px) }
   h1 span { display: block }
   .hero p {
@@ -220,12 +277,12 @@ footer strong { margin-right: auto }
     letter-spacing: -.02em;
   }
   .hero p span { display: inline }
-  .primary { margin-top: 28px }
-  .device { width: 100%; margin-top: 30px }
+  .actions { flex-direction: column; margin-top: 24px; gap: 10px; font-size: clamp(14px, 4vw, 16px) }
+  .actions a { width: min(96%, 350px); padding: .85em .55em }
+  .device { width: 100%; margin-top: clamp(12px, 3vh, 30px) }
   .row { padding: 52px 0; gap: 24px }
   h2 { font-size: 32px }
   h2 + p { margin-top: 14px }
-  figcaption { padding: 12px 20px }
   pre { font-size: 13px }
   .build { padding: 18px 4vw; font-size: clamp(11px, 3.5vw, 14px) }
   footer { gap: 22px; font-size: 14px }
