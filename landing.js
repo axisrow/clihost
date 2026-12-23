@@ -12,7 +12,6 @@ const translations = {
     run: "Run Claude Code or Codex on a server.",
     access: "No need to give your agent full access to your laptop.",
     free: "Get CLIHost for free",
-    soon: "Soon",
     start: "Quick start on your own server",
     security: "Why give an agent access to your personal files?",
     localRisk: "You ask for a bug fix. With full access on your laptop, an agent can read documents in Downloads or accidentally delete files from another project.",
@@ -45,7 +44,11 @@ const translations = {
     selfCopy: "With CLIHost on your own server, you can click “Restart Now.” Your agent keeps working while your laptop updates.",
     install: "Run CLIHost with Docker",
     included: "The Docker image includes Claude Code, Codex, OpenCode, tmux and SSH.",
-    closed: "We’re preparing a free closed alpha with a web terminal, API and GitHub sign-in. Signups aren’t open yet. We’ll post the application link here when registration begins.",
+    alpha: "Sign in with GitHub to join the free alpha waitlist or check your application. Access is granted separately.",
+    join: "Join with GitHub",
+    waitTitle: "Join the waitlist",
+    waitInfo: "After sign-in we’ll save your GitHub ID, application date and status. Access is granted separately. Sign in again to check your status without losing your place.",
+    cancel: "Cancel",
     limits: "What data can my agent access?",
     issues: "Issues"
   },
@@ -60,7 +63,6 @@ const translations = {
     run: "在服务器上运行 Claude Code 或 Codex。",
     access: "无需让智能体完全访问你的电脑。",
     free: "免费获取 CLIHost",
-    soon: "即将开放",
     start: "在自己的服务器上快速部署",
     security: "智能体为什么需要访问你的私人文件？",
     localRisk: "你只想修复一个错误。但如果授予本地智能体完全访问权限，它就有可能读取“下载”文件夹中的文档，甚至误删其他项目的文件。",
@@ -93,7 +95,11 @@ const translations = {
     selfCopy: "把 CLIHost 部署在自己的服务器上，就能放心点击“立即重启”。笔记本更新期间，智能体照常工作。",
     install: "用 Docker 运行 CLIHost",
     included: "Docker 镜像已包含 Claude Code、Codex、OpenCode、tmux 和 SSH。",
-    closed: "我们正在筹备免费的封闭 Alpha 测试，计划支持网页终端、API 和 GitHub 登录。目前尚未开放报名。报名开始后，申请链接会显示在这里。",
+    alpha: "通过 GitHub 登录即可加入免费内测候补名单或查看申请状态。使用权限将另行开通。",
+    join: "通过 GitHub 加入候补名单",
+    waitTitle: "加入候补名单",
+    waitInfo: "登录后，我们会保存你的 GitHub ID、申请日期和状态。使用权限将另行开通。使用同一账号再次登录即可查看状态，不会影响排队顺序。",
+    cancel: "取消",
     limits: "智能体可以访问哪些数据？",
     issues: "问题反馈"
   }
@@ -107,9 +113,22 @@ for (const label of labels) {
   translations.ru[label.dataset.i18n] = label instanceof HTMLImageElement ? label.alt : label.textContent;
 }
 
+const signup = document.getElementById("waitlist");
+const dialog = document.querySelector("dialog");
+const primary = document.querySelector(".actions .primary");
+if (dialog.showModal) {
+  primary.setAttribute("aria-haspopup", "dialog");
+  primary.addEventListener("click", event => {
+    event.preventDefault();
+    dialog.showModal();
+  });
+}
+
 function switchLanguage(lang) {
   const copy = translations[lang];
   language.value = lang;
+  signup.search = "?lang=" + lang;
+  dialog.querySelector("a").href = signup.href;
   document.documentElement.lang = lang;
   document.title = copy.title;
   description.content = copy.description;

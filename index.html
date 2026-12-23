@@ -44,7 +44,7 @@
       <div class="actions">
         <a class="primary" href="#cloud">
           <span data-i18n="free">Получить бесплатный CLIHost</span>
-          <small data-i18n="soon">Скоро</small>
+          <small>GitHub</small>
         </a>
         <a class="self" href="https://github.com/axisrow/clihost#quick-start">
           <span data-i18n="start">Быстрый старт на&nbsp;своём сервере</span>
@@ -140,7 +140,8 @@
       </div>
       <div id="cloud" tabindex="-1">
         <h3 id="cloudtitle">CLIHost Cloud</h3>
-        <p data-i18n="closed">Готовим бесплатную закрытую альфу с&nbsp;веб-терминалом, API и&nbsp;входом через GitHub. Запись пока не&nbsp;открыта. Ссылка на&nbsp;заявку появится здесь.</p>
+        <p data-i18n="alpha">Войдите через GitHub, чтобы записаться в лист ожидания бесплатной альфы или проверить статус заявки. Доступ выдаём отдельно.</p>
+        <a id="waitlist" class="text-link" href="https://clihost-cloud-qa-1223.78.47.183.125.sslip.io/auth/github/waitlist?lang=ru" data-i18n="join">Записаться через GitHub</a>
         <details>
           <summary data-i18n="limits">Какие данные увидит агент?</summary>
           <p data-i18n="scope">Загруженные файлы и&nbsp;токены могут быть доступны агенту. Передавайте только нужный проект и&nbsp;ограничьте права токена одним репозиторием.</p>
@@ -164,6 +165,16 @@ docker build -t clihost .</code></pre>
       </div>
     </section>
   </main>
+
+  <dialog aria-labelledby="waitlist-title" aria-describedby="waitlist-info">
+    <strong>CLIHost Cloud</strong>
+    <h2 id="waitlist-title" data-i18n="waitTitle">Лист ожидания</h2>
+    <p id="waitlist-info" data-i18n="waitInfo">Для участия в бесплатной альфе сохраним ваш GitHub ID, дату и статус заявки. Доступ выдаём отдельно. Повторный вход покажет статус заявки.</p>
+    <form method="dialog">
+      <a class="primary" data-i18n="join">Записаться через GitHub</a>
+      <button data-i18n="cancel">Отмена</button>
+    </form>
+  </dialog>
 
   <footer>
     <strong>CLIHost</strong>
