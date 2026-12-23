@@ -126,6 +126,8 @@ p { color: var(--muted); text-wrap: pretty }
 :lang(zh-Hans):is(h1, h2, .hero p) { letter-spacing: normal }
 
 .session { background: var(--mist) }
+.session p + p { margin-top: 1em }
+.session p code { font: .94em ui-monospace, Menlo, Consolas, monospace; color: var(--ink) }
 .row {
   display: grid;
   grid-template-columns: 41% 50%;
@@ -162,6 +164,7 @@ pre {
   overflow-wrap: anywhere;
 }
 code { font: inherit }
+.terminal pre { text-wrap: balance }
 .prompt { color: #80aeff }
 .progress { display: inline-block; vertical-align: bottom; overflow: hidden }
 .result { color: #79e1b4 }

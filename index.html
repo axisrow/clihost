@@ -58,15 +58,18 @@
     <section class="session" aria-labelledby="session-title">
       <div class="row">
         <div>
-          <h2 id="session-title" data-i18n="session">Одна сессия на&nbsp;всех устройствах</h2>
-          <p data-i18n="example">Попросите агента запустить тесты и закройте вкладку. CLIHost сохранит сессию на сервере. Откройте тот же терминал с&nbsp;телефона, чтобы увидеть результат.</p>
+          <h2 id="session-title" data-i18n="session">В авиарежиме только&nbsp;вы</h2>
+          <p><span data-i18n="awake">Можно, конечно, не&nbsp;закрывать ноутбук. Можно даже запустить в&nbsp;терминале</span> <code>caffeinate</code><span data-i18n="wifi">, чтобы Mac не&nbsp;уснул. Вот только Wi‑Fi на&nbsp;борту от&nbsp;этого не&nbsp;появится.</span></p>
+          <p data-i18n="example">Перед вылетом дайте агенту задачу в&nbsp;CLIHost. Пока вы летите, он работает на&nbsp;вашем сервере. После посадки откройте тот&nbsp;же терминал с&nbsp;телефона.</p>
         </div>
         <figure class="terminal">
           <figcaption>
             <span>server / ttyd1</span>
             <span data-i18n="demo">Пример</span>
           </figcaption>
-          <pre><code><span class="prompt">$</span> pytest -q
+          <pre><code><span class="prompt" aria-hidden="true">›</span> <span data-i18n="task">Купон срабатывает дважды. Исправь ошибку и запусти тесты.</span>
+
+<span class="prompt">$</span> pytest -q
 <span class="progress" aria-hidden="true">........................</span>
 <span class="result">24 passed in 3.42s</span></code></pre>
         </figure>
