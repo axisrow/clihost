@@ -92,6 +92,11 @@ HAPI_USER_HOME="/home/${HAPI_USER}"
 : "${CLEANUP_ROOT:=${HAPI_USER_HOME}}"
 : "${HAPI_HOME:=${HAPI_USER_HOME}/.hapi}"
 : "${UPLOAD_DIR:=${CLEANUP_ROOT}/.uploads}"
+
+# SSH host key store (issue #143): on the persistent home volume by default so
+# sshd fingerprints survive container recreation. Override with an absolute
+# path (e.g. a dedicated mounted volume) if the keys must live elsewhere.
+: "${SSH_HOST_KEYS_DIR:=${HAPI_USER_HOME}/.ssh-host-keys}"
 HAPI_RUN_PATH="/usr/local/bin:/usr/bin:/bin"
 CLAUDE_SETTINGS_TEMPLATE="${CLAUDE_SETTINGS_TEMPLATE:-/etc/skel/.claude/settings.json}"
 
@@ -223,6 +228,92 @@ ensure_claude_settings() {
   cp "${CLAUDE_SETTINGS_TEMPLATE}" "${settings_file}"
   chmod 600 "${settings_file}"
   chown "${HAPI_USER}:${HAPI_USER}" "${settings_file}"
+}
+
+# SSH host keys (issue #143): sshd fingerprints must survive container
+# recreation, but /etc/ssh lives in the ephemeral container layer and the image
+# ships no baked keys (stripped at build time). Keys are therefore kept in
+# SSH_HOST_KEYS_DIR and installed into /etc/ssh at every startup:
+#   - empty store          -> generate a fresh ed25519/ECDSA/RSA set (first run;
+#                             two instances from one image get different keys);
+#   - complete valid store -> reuse it (fingerprints preserved);
+#   - anything else        -> fail startup loudly with the reason, never
+#                             silently replace keys.
+ensure_ssh_host_keys() {
+  local key_dir="${SSH_HOST_KEYS_DIR}"
+  local key_types="ed25519 ecdsa rsa"
+  local key key_path present missing
+  case "${key_dir}" in
+    /*) ;;
+    *)
+      echo "ERROR: SSH_HOST_KEYS_DIR='${key_dir}' must be an absolute path" >&2
+      return 1
+      ;;
+  esac
+  # Root-run path under a user-writable home: refuse symlinks / non-dirs BEFORE
+  # any root chmod/chown follows the path (repo symlink-guard rule), and
+  # re-check after mkdir for defence in depth (mirrors ensure_ssh_dir).
+  if [ -L "${key_dir}" ] || { [ -e "${key_dir}" ] && [ ! -d "${key_dir}" ]; }; then
+    echo "ERROR: SSH_HOST_KEYS_DIR='${key_dir}' is a symlink or not a directory; refusing to touch it" >&2
+    return 1
+  fi
+  if [ ! -d "${key_dir}" ]; then
+    mkdir -p "${key_dir}"
+    echo "SSH host key store created at ${key_dir}"
+  fi
+  if [ -L "${key_dir}" ] || [ ! -d "${key_dir}" ]; then
+    echo "ERROR: SSH_HOST_KEYS_DIR='${key_dir}' is not a usable directory; refusing to continue" >&2
+    return 1
+  fi
+  # Host keys belong to root: a hapi-owned store means the directory entry was
+  # swapped between runs (hapi owns /home/hapi and could rename/plant it).
+  # Fail instead of trusting or silently taking over its contents.
+  if [ "$(stat -c '%u' "${key_dir}")" != "0" ]; then
+    echo "ERROR: SSH_HOST_KEYS_DIR='${key_dir}' is not owned by root; refusing to use or replace it (fix with: chown root:root '${key_dir}')" >&2
+    return 1
+  fi
+  chmod 700 "${key_dir}"
+  present=0
+  missing=""
+  for key in ${key_types}; do
+    key_path="${key_dir}/ssh_host_${key}_key"
+    # Symlink/non-regular-file guard (repo rule: root chmod must never follow a
+    # symlink): a planted link is tampering, count it loudly, never follow it.
+    if [ -L "${key_path}" ]; then
+      echo "ERROR: SSH host key '${key_path}' is a symlink; refusing to touch it" >&2
+      return 1
+    fi
+    if [ -f "${key_path}" ]; then
+      present=$((present + 1))
+    else
+      missing="${missing} ssh_host_${key}_key"
+    fi
+  done
+  if [ "${present}" -eq 0 ]; then
+    for key in ${key_types}; do
+      if [ -e "${key_dir}/ssh_host_${key}_key.pub" ]; then
+        echo "ERROR: SSH host key store '${key_dir}' has a .pub file (ssh_host_${key}_key.pub) without its private key; refusing to guess the intended identity" >&2
+        return 1
+      fi
+    done
+    echo "Generating new SSH host keys in ${key_dir}"
+    for key in ${key_types}; do
+      ssh-keygen -q -t "${key}" -N "" -f "${key_dir}/ssh_host_${key}_key" >/dev/null
+    done
+  elif [ "${present}" -ne 3 ]; then
+    echo "ERROR: SSH host key store '${key_dir}' is incomplete (missing:${missing}); refusing to start with a partially replaced host identity" >&2
+    return 1
+  fi
+  for key in ${key_types}; do
+    key_path="${key_dir}/ssh_host_${key}_key"
+    chmod 600 "${key_path}"
+    if ! ssh-keygen -y -f "${key_path}" >/dev/null; then
+      echo "ERROR: SSH host key '${key_path}' is corrupt or unreadable; refusing to replace it silently (deliberate rotation = delete the store, see README)" >&2
+      return 1
+    fi
+    install -m 600 -o root -g root "${key_path}" "/etc/ssh/ssh_host_${key}_key"
+  done
+  echo "SSH host keys loaded from ${key_dir} (fingerprints preserved)"
 }
 
 # Run a program as the hapi user, dropping root privileges. The program and its
@@ -385,9 +476,11 @@ if [ ! -f "${HAPI_USER_HOME}/.tmux.conf" ]; then
   chown "${HAPI_USER}:${HAPI_USER}" "${HAPI_USER_HOME}/.tmux.conf"
 fi
 
-# Setup sshd (started as main process via CMD in Dockerfile)
+# Setup sshd (started as main process via CMD in Dockerfile). Host keys are
+# provisioned from the persistent store (issue #143) — not into the ephemeral
+# /etc/ssh layer, which changed fingerprints on every recreation.
 mkdir -p /var/run/sshd
-ssh-keygen -A >/dev/null 2>&1 || true
+ensure_ssh_host_keys
 
 # Configure root SSH access if ROOT_PASSWORD is set
 if [ -n "${ROOT_PASSWORD}" ]; then

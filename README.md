@@ -156,6 +156,51 @@ bin/claude-auth-snapshot-host.sh diff ./claude-auth-host-snapshots/<A>.json ./cl
 права/refresh-запись, (в) сетевой или token-refresh провал, но сам OAuth не
 чинит.
 
+### Сохранение SSH host-ключей при пересоздании (issue #143)
+
+sshd-ключи хоста хранятся не в эфемерном слое контейнера, а в постоянном
+хранилище `SSH_HOST_KEYS_DIR` (по умолчанию `/home/hapi/.ssh-host-keys`, т.е.
+на volume `/home/hapi`). При каждом старте `entrypoint.sh` переносит ключи из
+хранилища в `/etc/ssh`:
+
+- пустое хранилище → контейнер генерирует собственный набор ключей
+  (ed25519, ECDSA, RSA): два независимых экземпляра из одного образа имеют
+  разные отпечатки;
+- существующее хранилище → ключи переиспользуются: отпечатки сохраняются при
+  перезапуске, пересоздании контейнера и обновлении образа, и SSH-клиент
+  подключается со старым `known_hosts` при `StrictHostKeyChecking=yes`;
+- хранилище — симлинк, не root-owned, неполное или с повреждённым ключом →
+  громкая ошибка и остановка контейнера с указанием причины; молчаливой
+  замены нет.
+
+Хранилище root-only: каталог `700` root:root, ключи `600`. В образе нет вшитых
+host-ключей — то, что `apt-get install openssh-server` генерирует их postinst'ом,
+Dockerfile удаляет на этапе сборки. Хранилище не входит в sync-контракт
+`bin/clihost-sync.sh` (include-only список его никогда не переносит).
+
+**Настройка хранилища — Docker:** отдельная настройка не нужна, достаточно
+volume `/home/hapi` — ключи попадают в `volume/hapi/.ssh-host-keys` при первом
+старте. Если ключи должны жить в отдельном volume, задайте
+`SSH_HOST_KEYS_DIR=/путь/к/хранилищу` (абсолютный путь) и смонтируйте его.
+
+**Перенос существующих ключей до первого обновления** (пока работает старый
+контейнер со старым образом, чтобы `known_hosts` клиентов не сломался):
+
+```bash
+docker exec <старый-контейнер> sh -c \
+  'mkdir -p /home/hapi/.ssh-host-keys && cp /etc/ssh/ssh_host_*_key /home/hapi/.ssh-host-keys/ && chown root:root /home/hapi/.ssh-host-keys /home/hapi/.ssh-host-keys/ssh_host_*_key && chmod 700 /home/hapi/.ssh-host-keys && chmod 600 /home/hapi/.ssh-host-keys/ssh_host_*_key'
+```
+
+**Настройка хранилища — Dokku:** volume `/home/hapi` уже смонтирован, поэтому
+достаточно один раз перенести ключи в хранилище тем же `cp` через
+`dokku enter <app>` (или `docker exec clihost-<app> ...` с dokku-хоста) перед
+первым деплоем обновлённого образа. После этого отпечатки переживают любые
+редеплои.
+
+**Явная ротация:** остановить контейнер, удалить каталог `.ssh-host-keys` в
+хранилище, запустить контейнер заново — сгенерируется новый набор ключей; все
+клиенты должны обновить записи в `known_hosts`.
+
 ### Синхронизация окружения хост↔контейнер
 
 `bin/clihost-sync.sh` запускается с хоста и синхронизирует через
@@ -206,6 +251,8 @@ Non-goals:
 - Claude Code `settings.json` не синкается: он управляется
   `config/claude-settings.json` и bootstrap-контрактом (#60), иначе легко
   разнести устаревшую локальную конфигурацию.
+- SSH host-ключи контейнера (`.ssh-host-keys`) не синкаются: их источник —
+  volume `/home/hapi`, а не синхронизация с хостом (#143).
 
 Перед каждым запуском remote preflight работает fail-closed: если home на
 удалённой стороне не является отдельным mount ровно в `/home/hapi` или
@@ -284,6 +331,7 @@ Terminal iframe page и связанные JS/CSS-ассеты лежат в `ap
 | `TTYD_PASSWORD` | - | Global password for web terminal (uses system passwords if not set) |
 | `PASSWORD_SECRET` | auto | Secret for session signatures (auto-generated if not set) |
 | `ROOT_PASSWORD` | - | Enable root SSH access with this password |
+| `SSH_HOST_KEYS_DIR` | `/home/hapi/.ssh-host-keys` | Persistent sshd host-key store (issue #143): fingerprints survive container recreation; absolute path only |
 | `DROID_DAEMON_ENABLED` | false | Start `droid daemon --remote-access` for Droid remote access |
 | `DROID_COMPUTER_NAME` | - | Required when `DROID_DAEMON_ENABLED=true`; used for non-interactive `droid computer register <name> -y` |
 | `AO_DAEMON_ENABLED` | false | Start `ao daemon` (agent-orchestrator); loopback-only, reach it through the SSH tunnel |

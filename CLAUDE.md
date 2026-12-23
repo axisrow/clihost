@@ -136,6 +136,33 @@ The settings template contains only non-secret values:
 
 Tokens are runtime-only. Use `ANTHROPIC_AUTH_TOKEN` for ordinary `claude`; keep `ZAI_TOKEN` only for the compatibility `bin/glm` wrapper. Do not put `ANTHROPIC_*` or `ZAI_TOKEN` literals in `Dockerfile` or `entrypoint.sh`: `TestClaudeAuthRootCause69` deliberately guards against shell-level GLM env leakage that could affect normal Claude Code auth.
 
+### SSH host key persistence (issue #143)
+
+`ssh-keygen -A` is gone from `entrypoint.sh`. sshd host keys are provisioned by
+`ensure_ssh_host_keys` from `SSH_HOST_KEYS_DIR` (default
+`/home/hapi/.ssh-host-keys`, i.e. the persistent `/home/hapi` volume) and
+installed into `/etc/ssh` at every startup:
+
+- empty store → generate a fresh ed25519/ECDSA/RSA set (per-instance identity;
+  two instances from one image get different fingerprints);
+- complete valid store → reuse it; fingerprints survive restarts, container
+  recreation, and image updates;
+- symlinked, non-root-owned, incomplete, or corrupt store → loud startup
+  failure with the reason; keys are never silently replaced.
+
+The store is root-only (`700` dir, `600` keys); the image ships no baked keys —
+Dockerfile strips the ones Debian's openssh-server postinst generates
+(`rm -f /etc/ssh/ssh_host_*` after the openssh-server apt layer). The
+host-key store is NOT part of the sync contract: `bin/clihost-sync.sh` is
+include-only and never transfers `.ssh-host-keys`; it is also deliberately
+separate from the user's `~/.ssh`.
+
+Перенос существующих ключей до первого обновления выполняется на ещё работающем
+старом контейнере (`mkdir -p /home/hapi/.ssh-host-keys && cp
+/etc/ssh/ssh_host_*_key ...` — полные команды в README, включая настройку для
+Docker и Dokku). Явная ротация: удалить каталог хранилища и пересоздать
+контейнер — клиенты обновляют `known_hosts`.
+
 ### Диагностика слёта Claude Code auth
 
 `bin/claude-auth-snapshot.sh` is copied into the image as
@@ -484,6 +511,7 @@ Terminal list and controls are built **dynamically in JavaScript**, not static H
 - `CLEANUP_ROOT` — root for cleanup dashboard targets (default: /home/hapi)
 - `MAX_UPLOAD_SIZE` — image upload size limit, bytes (default: 10485760 = 10 MB)
 - `UPLOAD_DIR` — where pasted/dropped terminal images are saved (default: `CLEANUP_ROOT/.uploads`; the cleanup dashboard's `uploads` target always points at `CLEANUP_ROOT/.uploads`, so overriding `UPLOAD_DIR` elsewhere decouples it from cleanup)
+- `SSH_HOST_KEYS_DIR` — persistent sshd host-key store (default: `/home/hapi/.ssh-host-keys`, on the `/home/hapi` volume; issue #143). Root-only (`700` dir, `600` keys), absolute paths only; see the "SSH host key persistence" section below
 
 **Hapi runner (optional):**
 - `HAPI_RUNNER_ENABLED` — enable runner (default: false)
