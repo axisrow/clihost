@@ -78,14 +78,18 @@
 
     <section class="row" aria-labelledby="selfhost">
       <div>
-        <h2 id="selfhost" data-i18n="selfTitle">Запуск на&nbsp;своём сервере</h2>
-        <p data-i18n="selfCopy">Соберите Docker-образ и настройте доступ к терминалу по&nbsp;инструкции. В образ уже входят Claude Code, Codex, OpenCode, tmux и&nbsp;SSH.</p>
-        <a class="text-link" href="https://github.com/axisrow/clihost#quick-start" data-i18n="install">Инструкция по запуску</a>
+        <h2 id="selfhost" data-i18n="selfTitle">Снова «Напомнить завтра»?</h2>
+        <p data-i18n="restart">Если из-за агента приходится откладывать обновление и&nbsp;перезагрузку ноутбука, какое&nbsp;же это&nbsp;24/7?</p>
+        <p data-i18n="selfCopy">Запустите CLIHost на&nbsp;своём сервере и&nbsp;смело жмите «Перезагрузить&nbsp;сейчас». Пока ноутбук обновляется, агент продолжает работу.</p>
+        <a class="text-link" href="https://github.com/axisrow/clihost#quick-start" data-i18n="install">Как запустить CLIHost в Docker</a>
       </div>
-      <pre class="build"><code>git clone \
+      <div>
+        <pre class="build"><code>git clone \
   https://github.com/axisrow/clihost
 cd clihost
 docker build -t clihost .</code></pre>
+        <p class="included" data-i18n="included">В Docker-образ уже входят Claude Code, Codex, OpenCode, tmux и&nbsp;SSH.</p>
+      </div>
     </section>
 
     <section class="row" id="cloud" aria-labelledby="cloudtitle">

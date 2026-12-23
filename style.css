@@ -126,7 +126,7 @@ p { color: var(--muted); text-wrap: pretty }
 :lang(zh-Hans):is(h1, h2, .hero p) { letter-spacing: normal }
 
 .session { background: var(--mist) }
-.session p + p { margin-top: 1em }
+.row p + p:not(.status) { margin-top: 1em }
 .session p code { font: .94em ui-monospace, Menlo, Consolas, monospace; color: var(--ink) }
 .row {
   display: grid;
@@ -180,6 +180,7 @@ code { font: inherit }
   border: 1px solid var(--line);
   font-size: clamp(13px, 1.04vw, 16px);
 }
+.included { margin-top: 16px; font-size: 16px }
 #cloud { border-top: 1px solid var(--line) }
 .status { margin-top: 14px; color: var(--ink); font-weight: 550; text-wrap: balance }
 footer {
