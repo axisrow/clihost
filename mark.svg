@@ -1,3 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
-  <path fill="#0453ff" d="M1 6v5.5L12 17 1 22.5V28l18-9v-4zM19 25h16v5H19z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <style>
+    @media (max-width: 32px) { path { stroke-width: 6 } }
+    @media (max-width: 16px) { path { stroke-width: 10 } }
+  </style>
+  <path fill="#62aff4" fill-opacity=".7451" stroke="#0e192b" stroke-opacity=".9216" d="
+    M22.5 76.5h35v12h-19v79h19v12h-35Z
+    M119.5 107C114 103.5 106.5 101.5 98 101.5
+    C76 101.5 62.5 114 62.5 133.5
+    C62.5 154 75.5 165.5 98 165.5
+    C106 165.5 114 164 119.5 160.5L116 147.5
+    C111 150 105.5 150.5 100 150.5
+    C88 150.5 81 145 81 133.5
+    C81 123 88 116.5 99 116.5
+    C105 116.5 110.5 118 115 120Z
+    M130.5 77.5h19v87h-19Z
+    M165.5 103.5h19v61h-19Z
+    M164.5 87a10.25 9.5 0 1 0 20.5 0 10.25 9.5 0 1 0-20.5 0Z
+    M233.5 76.5h-35v12h19v79h-19v12h35Z"/>
 </svg>

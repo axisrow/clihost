@@ -47,7 +47,7 @@ nav { min-height: clamp(66px, 4.65vw, 80px) }
   letter-spacing: -.05em;
   font-weight: 800;
 }
-.brand img { width: 1.12em; height: auto }
+.brand img { width: 1.75em; height: auto; margin-inline: -.15em }
 .nav-link { gap: .28em; min-height: 44px }
 .compact { display: none }
 .locale { position: relative }
