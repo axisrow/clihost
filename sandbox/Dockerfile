@@ -29,7 +29,7 @@ RUN for i in 1 2 3 4 5; do \
       && apt-get install -y --no-install-recommends \
            procps git ca-certificates tini \
       && break || sleep 10; \
-    done && command -v git >/dev/null && rm -rf /var/lib/apt/lists/*/*
+    done && command -v git >/dev/null && rm -rf /var/lib/apt/lists/*
 
 COPY selfcheck.sh /usr/local/bin/sbx-selfcheck
 RUN chmod 0755 /usr/local/bin/sbx-selfcheck

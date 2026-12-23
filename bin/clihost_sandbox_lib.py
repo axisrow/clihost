@@ -31,6 +31,9 @@ FORBIDDEN_NETWORKS = ("host", "bridge", "default")
 # Bind path charset: no ':' (volume separator), no ',' (mount-opt separator),
 # never a leading '-' (option injection), always absolute.
 PATH_RE = re.compile(r"^/[A-Za-z0-9_][A-Za-z0-9_./-]*$")
+# Docker image reference charset (name[:tag][@digest]); no whitespace, quotes
+# or shell metacharacters — fail closed before the value ever reaches docker.
+IMAGE_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_./:@-]{0,127}$")
 
 
 class SpecError(ValueError):
@@ -94,6 +97,12 @@ def _validate_spec(spec):
     validate_network(spec.get("network", ""))
     if not isinstance(spec.get("image"), str) or not spec.get("image"):
         raise SpecError("image must be a non-empty string")
+    if not IMAGE_RE.match(spec["image"]):
+        raise SpecError(
+            f"invalid image reference {spec['image']!r}; expected a docker "
+            "image name (optionally :tag or @digest) without whitespace, "
+            "quotes or shell metacharacters"
+        )
     if spec["image"].startswith("-"):
         raise SpecError("image must not start with '-'")
     cpus = _spec_number(spec, "cpus")
@@ -243,6 +252,45 @@ def render_receipt(meta, rows):
                       indent=2, sort_keys=True)
 
 
+def _ttl_number(spec):
+    value = spec.get("ttl_sec", 0)
+    if isinstance(value, bool) or value is None:
+        raise SpecError("ttl_sec must be a non-negative integer")
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise SpecError("ttl_sec must be a non-negative integer") from None
+    if number != int(number) or number < 0:
+        raise SpecError("ttl_sec must be a non-negative integer")
+    return int(number)
+
+
+def make_spec(fields):
+    """Build and validate a worker spec from raw dispatcher fields.
+
+    Every value arrives as its own argv element (never as a JSON string the
+    shell assembled), so quoting cannot corrupt the document: this function
+    owns both validation and json.dumps escaping.
+    """
+    spec = {
+        "name": fields.get("name", ""),
+        "image": fields.get("image", ""),
+        "cpus": fields.get("cpus", ""),
+        "memory_mb": fields.get("memory_mb", ""),
+        "pids": fields.get("pids", ""),
+        "ttl_sec": _ttl_number({"ttl_sec": fields.get("ttl_sec", 0)}),
+        "network": fields.get("network", ""),
+        "ro_binds": list(fields.get("ro_binds", [])),
+        "cmd": list(fields.get("cmd", [])),
+    }
+    _validate_spec(spec)
+    # normalize the numeric fields so the recorded spec holds real numbers
+    spec["cpus"] = _spec_number(spec, "cpus")
+    spec["memory_mb"] = _spec_number(spec, "memory_mb", integer=True)
+    spec["pids"] = _spec_number(spec, "pids", integer=True)
+    return spec
+
+
 def specs_independent(spec_a, spec_b):
     """True when two worker specs have their own limits and their own mounts."""
     _validate_spec(spec_a)
@@ -257,6 +305,8 @@ def specs_independent(spec_a, spec_b):
 def main(argv):
     """Tiny CLI used by bin/clihost-sandbox.sh:
       run-args '<spec-json>'            print the docker run argv, one per line
+      make-spec [--field VALUE]...      validate raw fields, print spec JSON
+                                        [--ro-dir HOST:CONT]... [-- ARG...] = cmd
       verify '<spec-json>'              read docker inspect JSON on stdin, print
                                         violations; exit 1 when non-empty
       receipt '<meta-json>'             read '<name>\\t<0|1>\\t<detail>' rows on
@@ -265,6 +315,43 @@ def main(argv):
                                         independent limits and mounts
     """
     command = argv[0] if argv else ""
+    if command == "make-spec":
+        # make-spec --name N --image I --cpus F --memory-mb N --pids N
+        #         --ttl-sec N --network NET [--ro-dir HOST:CONTAINER]...
+        #         [-- ARG...] -> validated, json.dumps-escaped spec JSON
+        fields = {"ro_binds": [], "cmd": []}
+        target = None
+        in_cmd = False
+        for arg in argv[1:]:
+            if in_cmd:
+                fields["cmd"].append(arg)
+            elif arg == "--":
+                in_cmd = True
+            elif target is not None:
+                if target == "ro-dir":
+                    fields["ro_binds"].append(arg)
+                else:
+                    fields[target] = arg
+                target = None
+            elif arg in ("--name", "--image", "--cpus", "--memory-mb",
+                         "--pids", "--ttl-sec", "--network", "--ro-dir"):
+                target = arg[2:].replace("-", "_")
+            elif arg.startswith("-"):
+                print(f"ERROR: make-spec: unknown flag {arg!r}", file=sys.stderr)
+                return 2
+            else:
+                # positional read-only bind (the dispatcher's --ro-dir list)
+                fields["ro_binds"].append(arg)
+        if target is not None:
+            print(f"ERROR: make-spec: flag {target} needs a value",
+                  file=sys.stderr)
+            return 2
+        try:
+            print(json.dumps(make_spec(fields)))
+        except (SpecError, ValueError) as error:
+            print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        return 0
     if command == "specs-independent" and len(argv) == 3:
         try:
             independent = specs_independent(json.loads(argv[1]), json.loads(argv[2]))

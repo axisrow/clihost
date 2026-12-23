@@ -496,9 +496,46 @@ esac
                   if not c["pass"]}
         self.assertIn("worker-a:no-outbound-network", failed)
 
-    def test_state_dir_stays_private(self):
-        result, _, _ = self._with_fake(["create", "demo", "--ttl-sec", "0"])
-        self.assertEqual(result.returncode, 0, result.stderr)
+    def test_state_dir_mode_is_private_700(self):
+        # The spec files record worker configs; the state dir must be 0700.
+        mode = {}
+
+        def record_state_dir_mode(tmp_path):
+            state_dir = tmp_path / "state"
+            mode["value"] = stat.S_IMODE(state_dir.stat().st_mode)
+
+        results, _, _ = self._run_seq([
+            ["create", "demo", "--ttl-sec", "0"],
+            record_state_dir_mode,
+        ])
+        self.assertEqual(results[0].returncode, 0, results[0].stderr)
+        self.assertEqual(mode.get("value"), 0o700, "state dir must be private")
+
+    def test_create_forwards_container_command_into_spec_and_argv(self):
+        results, specs, log = self._run_seq([
+            ["create", "demo", "--ttl-sec", "0", "--", "/usr/local/bin/app-server", "--listen"],
+        ])
+        self.assertEqual(results[0].returncode, 0, results[0].stderr)
+        self.assertEqual(specs.get("demo", {}).get("cmd"),
+                         ["/usr/local/bin/app-server", "--listen"])
+        run_line = [line for line in log.splitlines() if line.startswith("docker run")][0]
+        self.assertTrue(run_line.endswith("/usr/local/bin/app-server --listen"), run_line)
+
+    def test_create_survives_hostile_field_values_without_json_corruption(self):
+        # A quote or JSON metacharacter in --image / --ro-dir must fail closed
+        # with a clean error — never corrupt the spec JSON, never reach docker.
+        for args in (
+            ["create", "evil", "--image", 'img";,"name":"injected', "--ttl-sec", "0"],
+            ["create", "evil", "--ro-dir", "/tmp/a\"b:/fixture", "--ttl-sec", "0"],
+            ["create", "evil", "--cpus", "0.5; DROP", "--ttl-sec", "0"],
+            ["create", "evil", "--unknown-flag", "x"],
+        ):
+            with self.subTest(args=args):
+                result, _, log = self._run_seq([args])
+                self.assertNotEqual(result[0].returncode, 0, result[0].stdout)
+                self.assertIn("ERROR", result[0].stderr)
+                self.assertNotIn("Traceback", result[0].stderr)
+                self.assertNotIn("docker run", log)
 
 
 class TestSandboxStaticContracts(unittest.TestCase):

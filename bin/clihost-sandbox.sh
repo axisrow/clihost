@@ -105,18 +105,17 @@ spec_file() {
   printf '%s/%s.json' "${SANDBOX_STATE_DIR}" "$1"
 }
 
-# build_spec NAME IMAGE CPUS MEMORY_MB PIDS TTL NETWORK [RO_DIR]... -> JSON
-# on stdout. The lib re-validates every field and fails closed on garbage.
+# build_spec NAME IMAGE CPUS MEMORY_MB PIDS TTL NETWORK [RO_DIR]... [-- CMD...]
+# -> validated spec JSON on stdout. Field values travel as argv elements and
+# the library owns validation AND json.dumps escaping — the shell never
+# assembles JSON by string concatenation (a quote or a metacharacter in
+# --image/--ro-dir fails closed with a clean error instead of corrupting the
+# document or injecting keys).
 build_spec() {
-  local name="$1" image="$2" cpus="$3" memory_mb="$4" pids="$5" ttl="$6" network="$7"
-  shift 7
-  local spec sep="" bind
-  spec='{"name":"'"${name}"'","image":"'"${image}"'","cpus":'"${cpus}"',"memory_mb":'"${memory_mb}"',"pids":'"${pids}"',"ttl_sec":'"${ttl}"',"network":"'"${network}"'","ro_binds":['
-  for bind in "$@"; do
-    spec+="${sep}\"${bind}\""
-    sep=","
-  done
-  printf '%s]}' "${spec}"
+  require_python
+  python3 "${SANDBOX_LIB}" make-spec \
+    --name "$1" --image "$2" --cpus "$3" --memory-mb "$4" --pids "$5" \
+    --ttl-sec "$6" --network "$7" "${@:8}"
 }
 
 run_args_for() {
@@ -188,8 +187,17 @@ cmd_create() {
       *) die "unexpected create argument: $1" ;;
     esac
   done
+  local -a extra=()
+  if [ "${#ro_binds[@]}" -gt 0 ]; then
+    extra+=("${ro_binds[@]}")
+  fi
+  if [ "${#cmd[@]}" -gt 0 ]; then
+    # the container command override reaches the spec (lib appends it after
+    # the image in the docker run argv)
+    extra+=("--" "${cmd[@]}")
+  fi
   create_worker "${name}" "${image}" "${cpus}" "${memory_mb}" "${pids}" "${ttl}" "${network}" \
-    ${ro_binds[@]+"${ro_binds[@]}"}
+    ${extra[@]+"${extra[@]}"}
 }
 
 cmd_exec() {
@@ -398,8 +406,13 @@ cmd_smoke() {
 
   # Live pids-limit probe (acceptance 1), deliberately after every other
   # exec-based check: fork attempts saturate the cgroup pids budget and tini
-  # reaps the killed sleeps afterwards.
-  while IFS= read -r row; do ROWS+=("${row}"); done < <(
+  # reaps the killed sleeps afterwards. Only the pids row is recorded — the
+  # other checks already ran above and would duplicate receipt rows.
+  while IFS= read -r row; do
+    case "${row}" in
+      worker-b:pids-limit$'\t'*) ROWS+=("${row}") ;;
+    esac
+  done < <(
     cmd_selfcheck "smoke-b" --pids-probe 200 | selfcheck_rows "worker-b"
   )
 
