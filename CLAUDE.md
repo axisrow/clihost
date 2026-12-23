@@ -448,6 +448,82 @@ tests/unit/test_shell_scripts.py`; on the server, copy both files to
 then `clihost-billing.sh report` — the table should list `clihost-axisrow` /
 `clihost-work1nw`. `clihost-billing.sh cron-line` prints the collector line.
 
+### Universal external worker sandbox (issue #135)
+
+`bin/clihost-sandbox.sh` + `bin/clihost_sandbox_lib.py` are a **host-only**
+pair (like the billing tools): they are never copied into any image and are the
+trusted control plane for **disposable external worker containers** (Codex,
+Claude Code, OpenCode, any harness). Agents receive finished containers and
+never see Docker, the host admin surface, host SSH keys, agent sockets or
+credentials. This supersedes the historical in-container bwrap approach
+(#136 — `docs/codex-sandbox.md` documents why the shared container must not be
+loosened): the container boundary itself is the sandbox, one design for every
+harness — no per-harness sandbox fork.
+
+**Worker image** (`sandbox/Dockerfile`, built as `clihost-sbx-worker:local`):
+minimal `debian:bookworm-slim` with a single non-root `worker` (uid/gid 10000
+— both the image and the scheduler's explicit `--user` must keep this uid,
+the `/etc/passwd` entry is what makes Docker resolve `HOME` for the numeric
+`--user`), bash/coreutils/procps/git, no secrets, no sudo, no docker, no ssh.
+Harness runtimes are added later as gated layers on the same base for the
+Codex App Server pilot (#135 acceptance 2) — only after the runtime isolation
+below has been independently verified.
+
+**Isolation contract** (built by `clihost_sandbox_lib.build_run_args`,
+re-verified against the live container by `verify`):
+- non-root `--user 10000:10000`, fresh disposable tmpfs `HOME=/home/worker`,
+  `/workspace` (scoped worktree) and `/scratch`, all uid-owned `0700`;
+- `--read-only` system image — only the explicit mounts are writable;
+- `--network none` by default (default-deny; `host`/`bridge`/`default`
+  networks are refused, an explicit restricted docker network is the opt-in);
+- `--cap-drop ALL` + `--security-opt no-new-privileges`;
+- `--cpus` / `--memory` with `--memory-swap` pinned to memory (no swap) /
+  `--pids-limit`, plus a TTL watchdog (`create --ttl-sec N` spawns a host-side
+  orphan `sleep N && docker stop` — prototype lifecycle; durable recovery is
+  issue #144);
+- **zero published ports** and no writable host binds (only explicit
+  `--ro-dir HOST:CONTAINER` read-only mounts, e.g. a fixture or a read-only
+  checkout).
+
+**Subcommands:** `build-image`, `create NAME [--cpus --memory-mb --pids
+--ttl-sec --network --ro-dir ...] [-- cmd...]` (detached; records the spec
+JSON under `${SANDBOX_STATE_DIR:=~/.clihost-sandbox}`), `exec NAME -- ARG...`
+(as uid 10000, cwd `/workspace`), `selfcheck NAME`, `verify NAME` (live
+`docker inspect` vs recorded spec; exit 1 on any drift), `stop`/`rm`/`list`,
+`smoke`, `help`. Env: `SANDBOX_IMAGE`, `SANDBOX_CPUS` (1),
+`SANDBOX_MEMORY_MB` (512), `SANDBOX_PIDS` (64), `SANDBOX_TTL_SEC` (3600),
+`SANDBOX_NETWORK` (`none`), `SANDBOX_STATE_DIR`.
+
+**Synthetic no-network QA fixture** (`smoke`, runs in CI as the
+`worker-sandbox-smoke` job): three offline workers from `sandbox/` with
+synthetic fixture data only (no real models, no credentials, the
+`clihost-qa-sandbox` pilot is separate and starts empty). Worker A gets the
+fixture as a **read-only** mount, worker B gets deliberately different limits
+and **no fixture mount at all**, worker C exists to prove the TTL watchdog.
+`sbx-selfcheck` (baked into the image at `/usr/local/bin/sbx-selfcheck`)
+audits each container from inside: uid is 10000; `HOME`/`/workspace`/
+`/scratch` writable; rootfs read-only; `/var/run/docker.sock` absent;
+outbound TCP to `192.0.2.1:53` fails; the fixture is readable but not
+writable (A) / absent (B); B's workspace is empty despite A's canary file;
+a live pids probe must cap out below the attempt count. The smoke also
+verifies both live containers against their specs, stops A and proves B keeps
+running, waits for the TTL to stop C, and prints a **receipt JSON** (stdout
+only; progress goes to stderr) with `verdict`, per-check rows, image, Docker
+version and timestamp — exit 0 only when every check passed. Prototype status
+is measured by these receipts, never inferred from app uptime.
+
+```bash
+bin/clihost-sandbox.sh build-image   # docker build sandbox/ -> clihost-sbx-worker:local
+bin/clihost-sandbox.sh smoke         # offline QA fixture; receipt JSON on stdout
+bin/clihost-sandbox.sh create mytask --ttl-sec 1800   # + exec/verify/stop/rm
+```
+
+Verification: `python -m pytest tests/unit/test_clihost_sandbox.py` (pure
+lib + fake-docker dispatcher tests + static contracts; no daemon needed) plus
+the real `build-image` + `smoke` run. Keep the smoke offline; network
+allowlisting for real model calls is a later, separately approved stage with
+a scoped identity broker.
+
 ### ttyd proxy package (app/)
 
 `app/ttyd_proxy.py` is only a **thin process entry point** (imports `main` from `ttydproxy.app`; referenced by entrypoint.sh as `python3 /app/ttyd_proxy.py`); all logic lives in the `app/ttydproxy/` package:
