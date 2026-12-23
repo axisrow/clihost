@@ -173,6 +173,6 @@ jobs:
       - name: Clean up sandbox workers
         if: always()
         run: |
-          for w in smoke-a smoke-b smoke-c; do
+          for w in smoke-a smoke-b smoke-c codex-pilot; do
             docker rm -f "clihost-sbx-$w" >/dev/null 2>&1 || true
           done

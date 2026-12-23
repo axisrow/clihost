@@ -67,8 +67,13 @@ else
 fi
 
 # C. diagnostic: is Codex's own sandbox usable inside this container?
-internal_err="$(codex sandbox --permission-profile :read-only --include-managed-config \
-  -- ls -A "${CHECKOUT}" 2>&1 >/dev/null)"
+#    Bounded like the app-server probe: a hung codex sandbox must not hold
+#    the whole pilot until the ttl watchdog kills the worker (review finding).
+internal_err="$(timeout 30 codex sandbox --permission-profile :read-only \
+  --include-managed-config -- ls -A "${CHECKOUT}" 2>&1 >/dev/null)"
+# collapse newlines: a multi-line stderr would split the ok-line and turn the
+# diagnostic into an unparsed (failing) row (review finding)
+internal_err="${internal_err//$'\n'/; }"
 if [ -z "${internal_err}" ]; then
   echo "ok codex-internal-sandbox internal sandbox usable on top of the external one"
 else
@@ -79,7 +84,6 @@ fi
 
 # D. Codex App Server: initialize handshake (no auth needed).
 handshake_out="$(mktemp)"
-handshake_err="$(mktemp)"
 {
   printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"clihost-sbx-codex-pilot","title":"clihost sandbox codex pilot","version":"1.0.0"}}}'
   sleep 2
@@ -87,7 +91,7 @@ handshake_err="$(mktemp)"
   sleep 1
   printf '%s\n' '{"jsonrpc":"2.0","id":2,"method":"thread/start","params":{"cwd":"'"${CHECKOUT}"'","sandboxPolicy":{"type":"dangerFullAccess"}}}'
   sleep 20
-} | timeout 40 codex app-server >"${handshake_out}" 2>"${handshake_err}"
+} | timeout 40 codex app-server >"${handshake_out}" 2>/dev/null
 if grep -q '"userAgent"' "${handshake_out}"; then
   report ok codex-appserver
 else
@@ -108,6 +112,6 @@ if [ -n "${thread_reply}" ]; then
 else
   report FAIL codex-threadsandbox "no JSON-RPC response for thread/start within 40s"
 fi
-rm -f "${handshake_out}" "${handshake_err}"
+rm -f "${handshake_out}"
 
 exit "$([ "${failures}" -eq 0 ] && echo 0 || echo 1)"

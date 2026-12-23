@@ -527,6 +527,16 @@ esac
         self.assertIn("/checkout", run_lines[0])
         self.assertIn("clihost-sbx-worker-codex:local", run_lines[0])
 
+    def test_codex_pilot_fails_cleanly_on_empty_probe_output(self):
+        # review finding: an empty probe exec (container died before exec)
+        # must become a FAIL receipt row, not an unbound-variable crash.
+        result, _, _ = self._with_fake(["codex-pilot"], codex_output="")
+        self.assertNotEqual(result.returncode, 0)
+        receipt = json.loads(result.stdout)
+        self.assertEqual(receipt["verdict"], "fail")
+        failed = {c["check"] for c in receipt["checks"] if not c["pass"]}
+        self.assertIn("codex:probe-output", failed)
+
     def test_codex_pilot_fails_closed_on_probe_failure(self):
         failing = "\n".join([
             "ok checkout-read-task",

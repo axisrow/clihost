@@ -487,6 +487,12 @@ cmd_codex_pilot() {
   while IFS= read -r row; do ROWS+=("${row}"); done < <(
     cmd_exec "${PILOT_WORKER}" -- /usr/local/bin/sbx-codex-probe | selfcheck_rows "codex"
   )
+  # Guard (review finding): empty probe output (container died before exec,
+  # exec failure) must become a clean FAIL receipt row — expanding an empty
+  # array below would crash under `set -u` on bash 3.2 instead.
+  if [ "${#ROWS[@]}" -eq 0 ]; then
+    ROWS+=("codex:probe-output"$'\t'"0"$'\t'"probe exec produced no output (container died before exec?)")
+  fi
 
   local docker_version
   docker_version="$(docker version --format '{{.Server.Version}}' 2>/dev/null || echo unknown)"
