@@ -118,7 +118,8 @@ p { color: var(--muted); text-wrap: pretty }
   border-radius: 10px;
 }
 .primary { background: var(--blue); color: white }
-.actions .primary { text-wrap: balance }
+.actions .primary { background: #000; text-wrap: balance }
+.actions .primary:hover { background: #222 }
 .primary:hover { color: white; background: #003ed2 }
 .self { background: white; box-shadow: inset 0 0 0 1px #bbc8da }
 .self:hover { box-shadow: inset 0 0 0 1px var(--blue) }
