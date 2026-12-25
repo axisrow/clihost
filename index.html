@@ -42,14 +42,17 @@
           <path d="M3 13 13 3M3 3h10v10"/>
         </svg>
       </a>
-      <label class="locale" hidden>
-        <span class="sr-only" data-i18n="languages">Язык интерфейса</span>
-        <select id="language">
-          <option value="ru" lang="ru" aria-label="Русский">RU</option>
-          <option value="en" lang="en" aria-label="English">EN</option>
-          <option value="zh-Hans" lang="zh-Hans" aria-label="简体中文">中文</option>
-        </select>
-      </label>
+      <details class="locale" hidden>
+        <summary>
+          <span class="sr-only" data-i18n="languages">Язык интерфейса</span>
+          <span id="language">RU</span>
+        </summary>
+        <div>
+          <button lang="ru" value="RU">Русский</button>
+          <button lang="en" value="EN">English</button>
+          <button lang="zh-Hans" value="中文">简体中文</button>
+        </div>
+      </details>
     </nav>
   </header>
 

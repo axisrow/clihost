@@ -97,6 +97,7 @@ const translations = {
   }
 };
 
+const locale = document.querySelector(".locale");
 const language = document.getElementById("language");
 const labels = document.querySelectorAll("[data-i18n]");
 translations.ru = {};
@@ -109,7 +110,10 @@ const primary = document.querySelector(".actions .primary");
 
 function switchLanguage(lang) {
   const copy = translations[lang];
-  language.value = lang;
+  locale.querySelector("[aria-current]")?.removeAttribute("aria-current");
+  const selected = locale.querySelector('button[lang="' + lang + '"]');
+  selected.setAttribute("aria-current", "true");
+  language.textContent = selected.value;
   signup.search = "?lang=" + lang;
   primary.href = signup.href;
   document.documentElement.lang = lang;
@@ -127,12 +131,28 @@ const preferred = (navigator.languages || [navigator.language])
   .find(code => ["ru", "en", "zh"].includes(code));
 const fallback = preferred === "zh" ? "zh-Hans" : preferred || "ru";
 switchLanguage(Object.hasOwn(translations, requested) ? requested : fallback);
-language.parentElement.hidden = false;
-language.addEventListener("change", () => {
-  switchLanguage(language.value);
+locale.hidden = false;
+function closeLocale() {
+  locale.open = false;
+  locale.querySelector("summary").focus();
+}
+locale.addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  switchLanguage(button.lang);
   const current = new URL(location.href);
-  current.searchParams.set("lang", language.value);
+  current.searchParams.set("lang", button.lang);
   history.replaceState(null, "", current);
+  closeLocale();
+});
+locale.addEventListener("keydown", event => {
+  if (locale.open && event.key === "Escape") closeLocale();
+});
+document.addEventListener("click", event => {
+  if (!locale.contains(event.target)) locale.open = false;
+});
+locale.addEventListener("focusout", event => {
+  if (event.relatedTarget && !locale.contains(event.relatedTarget)) locale.open = false;
 });
 
 const choices = document.querySelector(".choices");

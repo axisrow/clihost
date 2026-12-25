@@ -15,7 +15,7 @@ body {
 }
 h1, h2, p, pre, figure { margin: 0 }
 a { color: inherit; text-decoration: none }
-a:hover, select:hover { color: var(--blue) }
+a:hover { color: var(--blue) }
 :focus-visible { outline: 3px solid #337aff; outline-offset: 4px }
 .sr-only, .skip:not(:focus) {
   position: absolute;
@@ -50,8 +50,8 @@ nav { min-height: clamp(66px, 4.65vw, 80px) }
 .brand img { width: 1.75em; height: auto; margin-inline: -.15em }
 .nav-link { gap: .28em; min-height: 44px }
 .compact { display: none }
-.locale { position: relative }
-.locale::after {
+.locale { position: relative; margin: 0; font-size: inherit; z-index: 3 }
+.locale summary::after {
   content: "";
   position: absolute;
   top: 50%;
@@ -63,17 +63,50 @@ nav { min-height: clamp(66px, 4.65vw, 80px) }
   transform: translateY(-70%) rotate(45deg);
   pointer-events: none;
 }
-select {
-  appearance: none;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  padding: 0 1.05em 0 0;
+.locale summary {
+  position: relative;
+  display: flex;
+  align-items: center;
   min-height: 44px;
-  text-align: right;
-  font: inherit;
+  padding-right: 1.05em;
+  border-radius: 6px;
+}
+.locale summary::-webkit-details-marker { display: none }
+.locale[open] summary::after { transform: translateY(-30%) rotate(225deg) }
+.locale > div {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  width: 168px;
+  padding: 6px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 28px rgb(8 20 42 / 14%);
+}
+.locale button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
   color: inherit;
+  font: 500 15px system-ui, sans-serif;
   cursor: pointer;
+}
+.locale button:hover, .locale button:focus-visible { background: var(--mist); outline-offset: -2px }
+.locale [aria-current] { color: var(--blue); background: #edf3ff }
+.locale [aria-current]::after {
+  content: "";
+  width: 6px;
+  height: 12px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
 }
 
 .hero {
