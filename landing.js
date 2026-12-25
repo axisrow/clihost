@@ -45,9 +45,6 @@ const translations = {
     included: "The Docker image includes Claude Code, Codex, OpenCode, tmux and SSH.",
     alpha: "Sign in with GitHub to join the free alpha waitlist or check your application. Access is granted separately.",
     join: "Join with GitHub",
-    waitTitle: "Join the waitlist",
-    waitInfo: "After sign-in we’ll save your GitHub ID, application date and status. Access is granted separately. Sign in again to check your status without losing your place.",
-    cancel: "Cancel",
     limits: "What data can my agent access?",
     issues: "Issues"
   },
@@ -95,9 +92,6 @@ const translations = {
     included: "Docker 镜像已包含 Claude Code、Codex、OpenCode、tmux 和 SSH。",
     alpha: "通过 GitHub 登录即可加入免费内测候补名单或查看申请状态。使用权限将另行开通。",
     join: "通过 GitHub 加入候补名单",
-    waitTitle: "加入候补名单",
-    waitInfo: "登录后，我们会保存你的 GitHub ID、申请日期和状态。使用权限将另行开通。使用同一账号再次登录即可查看状态，不会影响排队顺序。",
-    cancel: "取消",
     limits: "智能体可以访问哪些数据？",
     issues: "问题反馈"
   }
@@ -111,21 +105,13 @@ for (const label of labels) {
 }
 
 const signup = document.getElementById("waitlist");
-const dialog = document.querySelector("dialog");
 const primary = document.querySelector(".actions .primary");
-if (dialog.showModal) {
-  primary.setAttribute("aria-haspopup", "dialog");
-  primary.addEventListener("click", event => {
-    event.preventDefault();
-    dialog.showModal();
-  });
-}
 
 function switchLanguage(lang) {
   const copy = translations[lang];
   language.value = lang;
   signup.search = "?lang=" + lang;
-  dialog.querySelector("a").href = signup.href;
+  primary.href = signup.href;
   document.documentElement.lang = lang;
   for (const label of labels) {
     const text = copy[label.dataset.i18n];
