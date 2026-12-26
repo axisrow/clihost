@@ -109,3 +109,43 @@ esac
         self.assertEqual(len(workers), 1)
         self.assertEqual(workers[0]["cpu_usage_us"], 100)
         self.assertEqual(before, self.cli("raw", "--per-container"))
+
+    def test_incomplete_inventory_never_advertises_slots(self):
+        self.write("docker", """#!/bin/bash
+for key in a b; do
+    name=clihost-$key.web.1
+    id=$(printf "$key%.0s" {1..64})
+    case "$1" in
+        ps) if [[ "$*" == *--filter* ]]; then
+                [[ "$key" == b && "$MODE" == stats_only ]] && exit 0
+                echo "$name"
+            else
+                [[ "$key" == b && "$MODE" == partial ]] && exit 1
+                [[ "$key" == b && "$MODE" == *_only ]] && exit 0
+                echo '{"ID":"'"${id:0:12}"'","Names":"'"$name"'","State":"running"}'
+            fi ;;
+        inspect) if [[ "${!#}" == "$name" ]]; then
+                echo '{"name":"/'"$name"'","status":"running","id":"'"$id"'"}'
+            fi ;;
+        stats) [[ "$key" == b && "$MODE" == inspect_only ]] && exit 0
+            echo '{"Name":"'"$name"'","CPUPerc":"10.00%"}' ;;
+    esac
+done
+if [[ "$1" == ps ]]; then
+    if [[ "$MODE" == failed && "$*" != *--filter* ]]; then exit 1; fi
+    if [[ "$MODE" == filter_failed && "$*" == *--filter* ]]; then exit 1; fi
+fi
+""")
+        (self.root / "docker").chmod(0o700)
+        for mode in ("complete", "partial", "failed", "filter_failed", "inspect_only", "stats_only"):
+            with self.subTest(mode=mode):
+                self.env["MODE"] = mode
+                self.cli("collect")
+                result = self.snapshot("--slots", "2", "--sample-ms", "100")
+                if mode == "complete":
+                    self.assertEqual(result["host"]["health"], "saturated")
+                    self.assertEqual(result["host"]["available_slots"], 0)
+                else:
+                    self.assertEqual(result["collector"], "unavailable", result["host"])
+                    self.assertIsNone(result["host"]["available_slots"])
+                    self.assertEqual(result["workers"], [])
