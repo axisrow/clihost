@@ -57,8 +57,8 @@ try {
   source.laptop.open(0);
   function projection() {
     // Camera distance, target, FOV and scale are independent of lid angle.
-    // Only the projection framing follows the opening lid and orbit smoothly,
-    // keeping the exact geometry visible without moving the page or text.
+    // Projection framing can change with orbit/viewport, never with lid angle.
+    // The stationary chassis therefore remains at one screen position.
     camera.aspect=width/height;
     camera.fov=360/Math.PI*Math.atan((worldWidth/camera.aspect)/(2*distance));
     camera.near=distance-500;
@@ -72,6 +72,7 @@ try {
     // Reproject cached geometry under the ACTUAL orbit camera, not just the
     // initial camera or viewport. FOV and distance remain fixed.
     const corners=new z(),padding=Math.min(16,width*.01,height*.01),entries=[];
+    let lowX=-Infinity,highX=Infinity,lowY=-Infinity,highY=Infinity;
     anchorX=anchorY=.5;
     projection();
     camera.updateMatrixWorld(true);
@@ -83,26 +84,34 @@ try {
         minX=Math.min(minX,x);maxX=Math.max(maxX,x);
         minY=Math.min(minY,y);maxY=Math.max(maxY,y);
       }
-      const lowX=padding-minX,highX=width-padding-maxX;
-      const lowY=padding-minY,highY=height-padding-maxY;
-      const preferredOffset=preferredY*height-height/2;
-      const dx=lowX<=highX?Math.max(lowX,Math.min(highX,0)):(lowX+highX)/2;
-      const dy=lowY<=highY?Math.max(lowY,Math.min(highY,preferredOffset)):(lowY+highY)/2;
-      const fit=lowX<=highX&&lowY<=highY;
-      entries.push({x:.5+dx/width,y:.5+dy/height,
-        bounds:[minY+dy,maxY+dy,height,fit],
-        boundsXY:[minX+dx,minY+dy,maxX+dx,maxY+dy,width,height,fit]});
+      // Intersect the permitted offsets for every lid angle, not just this frame.
+      lowX=Math.max(lowX,padding-minX);highX=Math.min(highX,width-padding-maxX);
+      lowY=Math.max(lowY,padding-minY);highY=Math.min(highY,height-padding-maxY);
+      entries.push({minX,minY,maxX,maxY});
     }
-    anchors=entries;
+    const fit=lowX<=highX&&lowY<=highY;
+    canvas.dataset.fitAll=String(fit);
+    if(!fit) {
+      // Do not conceal a conflicting viewport/orbit by clipping or zooming.
+      console.warn("ThinkPad fixed framing cannot fit the full lid sweep");
+      viewer.dataset.failed="true";
+      return false;
+    }
+    const preferredOffset=preferredY*height-height/2;
+    const dx=Math.max(lowX,Math.min(highX,0));
+    const dy=Math.max(lowY,Math.min(highY,preferredOffset));
+    anchorX=.5+dx/width;anchorY=.5+dy/height;
+    anchors=entries.map(({minX,minY,maxX,maxY})=>({
+      bounds:[minY+dy,maxY+dy,height,true],
+      boundsXY:[minX+dx,minY+dy,maxX+dx,maxY+dy,width,height,true]}));
     framedPosition.copy(camera.position);framedRotation.copy(camera.quaternion);
     framingDirty=false;
-    canvas.dataset.fitAll=String(entries.every(e=>e.boundsXY[6]));
+    return true;
   }
   function frameAnchor() {
-    const i=Math.max(0,Math.min(anchors.length-1,angle/step)),lo=Math.floor(i),hi=Math.min(lo+1,anchors.length-1),t=i-lo;
+    // Per-angle bounds remain diagnostic; projection offsets stay fixed.
+    const lo=Math.max(0,Math.min(anchors.length-1,Math.floor(angle/step)));
     if(anchors[lo]) {
-      anchorX=anchors[lo].x+(anchors[hi].x-anchors[lo].x)*t;
-      anchorY=anchors[lo].y+(anchors[hi].y-anchors[lo].y)*t;
       canvas.dataset.fitBounds=JSON.stringify(anchors[lo].bounds);
       canvas.dataset.fitBoundsXY=JSON.stringify(anchors[lo].boundsXY);
     }
@@ -115,7 +124,7 @@ try {
     // windows use the same max 89%-width ratio rather than a larger model.
     worldWidth=390*width/Math.max(1,Math.min(ir.width,width*.89));
     preferredY=(ir.top-vr.top+ir.height*.52)/height;
-    framingDirty=true;fitAnchors();frameAnchor();
+    framingDirty=true;if(!fitAnchors())return;frameAnchor();
     renderer.setPixelRatio(Math.min(2,Math.max(1,devicePixelRatio),Math.sqrt(3.6e6/(width*height))));
     renderer.setSize(width,height,false);
     projection();
@@ -131,7 +140,7 @@ try {
       if(t>=1){angle=desired;duration=0;}
     }
     const moving=control.update();
-    if(framingDirty||!camera.position.equals(framedPosition)||!camera.quaternion.equals(framedRotation)) fitAnchors();
+    if((framingDirty||!camera.position.equals(framedPosition)||!camera.quaternion.equals(framedRotation))&&!fitAnchors())return;
     frameAnchor();projection();
     source.set(angle,camera.position,0);
     renderer.render(source.scene,camera);
