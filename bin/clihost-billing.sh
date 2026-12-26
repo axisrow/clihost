@@ -59,6 +59,8 @@ usage() {
   cat >&2 <<'EOF'
 Usage:
   clihost-billing.sh collect            take one sample of all clihost-* containers
+  clihost-billing.sh runtime --host-id ID --slots N [--app APP] [--sample-ms N]
+                                        operator-only JSON snapshot (read-only)
   clihost-billing.sh cron-line          print collector and orphan-GC crontab lines
   clihost-billing.sh report [--json] [--per-container]
                                         aggregated usage table (per app;
@@ -159,11 +161,13 @@ cmd_collect() {
     | while IFS= read -r name; do
         [ -n "${name}" ] || continue
         docker inspect --format \
-          '{"name":{{printf "%q" .Name}},"restart_count":{{.RestartCount}},"status":{{printf "%q" .State.Status}},"exit_code":{{.State.ExitCode}},"oom_killed":{{.State.OOMKilled}}}' \
+          '{"id":"{{.Id}}","name":{{printf "%q" .Name}},"restart_count":{{.RestartCount}},"status":{{printf "%q" .State.Status}},"exit_code":{{.State.ExitCode}},"oom_killed":{{.State.OOMKilled}}}' \
           "${name}" 2>/dev/null || true
       done)"
 
-  local out
+  local out metadata
+  metadata="$(mktemp "${STATE_DIR}/last-collect.XXXXXXXX")"
+  trap 'rm -f -- "$metadata"' EXIT
   out="$(
     CLIHOST_TS="${ts}" \
     CLIHOST_PREFIX="${CLIHOST_APP_PREFIX}" \
@@ -171,7 +175,7 @@ cmd_collect() {
     CLIHOST_PS_JSON="${ps_json}" \
     CLIHOST_INSPECT_JSON="${inspect_json}" \
     CLIHOST_BILLING_LIB="${BILLING_LIB}" \
-    python3 <<'PY'
+    python3 3>"${metadata}" <<'PY'
 import json
 import os
 import sys
@@ -240,6 +244,7 @@ for row in inspect_rows:
 
 # The container set is every clihost-* container in `docker ps -a`.
 lines = []
+workers = []
 for name, ps_row in sorted(ps_by_name.items()):
     if not name.startswith(prefix):
         continue
@@ -269,6 +274,17 @@ for name, ps_row in sorted(ps_by_name.items()):
         "exit_code": inspect_row.get("exit_code", 0),
     }
     lines.append(json.dumps(sample, sort_keys=True))
+    # ps and inspect can straddle a redeploy under the same name.
+    cid = inspect_row.get("id") or ""
+    ps_id = ps_row.get("ID") or ""
+    workers.append({
+        "app": sample["app"], "container": name, "id": cid if len(ps_id) >= 12 and cid.startswith(ps_id) else None,
+        "status": status, "rootfs_bytes": rootfs_bytes or None,
+    })
+
+# Keep only the latest inventory, outside the billing history.
+with os.fdopen(3, "w") as metadata:
+    json.dump({"ts": ts, "samples": len(lines), "workers": workers}, metadata)
 
 sys.stdout.write("\n".join(lines))
 if lines:
@@ -282,11 +298,8 @@ PY
     printf '%s' "${out}" >> "${sample_file}"
   fi
 
-  # Record last-collect metadata for the "collector down" warning in report.
-  printf '{"ts":%s,"samples":%s}\n' \
-    "\"${ts}\"" \
-    "$(printf '%s' "${out}" | grep -c . || true)" \
-    > "${LAST_COLLECT_FILE}"
+  mv -- "${metadata}" "${LAST_COLLECT_FILE}"
+  trap - EXIT
 
   local n
   n="$(printf '%s' "${out}" | grep -c . || true)"
@@ -896,6 +909,11 @@ main() {
         1:--per-container) cmd_report --json --per-container ;;
         *) die "raw accepts only --per-container" ;;
       esac
+      ;;
+    runtime)
+      shift
+      require_python
+      python3 -B "${SCRIPT_DIR}/clihost_runtime.py" "${LAST_COLLECT_FILE}" "${CLIHOST_BILLING_INTERVAL}" "$@"
       ;;
     diagnose)
       shift

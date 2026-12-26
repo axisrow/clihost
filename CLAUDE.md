@@ -365,6 +365,7 @@ static+end-to-end checks in `tests/unit/test_shell_scripts.py`). No `jq`/`sqlite
 | Subcommand | Purpose |
 |---|---|
 | `collect` | Sample every `clihost-*` container once (cron-driven). Idempotent, `flock`-serialized, appends JSONL. |
+| `runtime --host-id ID --slots N [--app APP] [--sample-ms N]` | Read-only operator JSON snapshot. Keep `bin/clihost_runtime.py` alongside the billing pair on the host. |
 | `cron-line` | Print ready-to-paste collector and daily orphan-GC lines — the operator installs them manually (`crontab -e` as `dokku`; we never auto-install into a crontab, no sudo). |
 | `report [--json] [--per-container]` | Aggregated usage table per app (avg CPU cores / avg mem / disk / container-hours / uptime% / COST). `--per-container` (issue #133) gives one row per container — a leading `CONTAINER` column in text, a `container` field in JSON — with the same metrics and gap rules; the additive metrics of an app's containers sum to its per-app row. |
 | `raw [--per-container]` | Alias for `report --json` (machine-readable). |
@@ -373,6 +374,36 @@ static+end-to-end checks in `tests/unit/test_shell_scripts.py`). No `jq`/`sqlite
 | `gc-mounts [--apply] [--yes]` | Track legacy `clihost-*` storage directories and delete only after 30 days continuously orphaned; dry-run by default. |
 | `idle-sleep [--apply] [--yes]` | Stop explicitly allowlisted apps after continuous CPU and network inactivity; dry-run by default. |
 | `help` | Usage. |
+
+**Runtime snapshot (#151 prototype)**
+
+Run `bin/clihost-billing.sh runtime --host-id lab-1 --slots 4` from a trusted
+operator account with access to the private billing store. The operator supplies
+a stable host label and a configured slot ceiling. Never delegate CLI access to
+tenants. A trusted caller may select one exact app with `--app clihost-example`
+after authorizing it. This drops the global host metrics and other apps.
+The filter itself provides no authentication. No listener or scheduler is involved.
+
+The existing collector atomically replaces `state/last-collect.json` with the
+latest inventory, including full inspect IDs checked against ps IDs. It adds
+no Docker calls or billing JSONL fields. Empty, legacy, inconsistent or missing
+inventory gives unavailable capacity. After 2.5 collection intervals the inventory
+is stale. Age uses UTC seconds since collection started. The snapshot also gives
+a local monotonic start and elapsed nanoseconds. Running, paused and restarting
+containers occupy slots. Available slots are arithmetic headroom only. Zero
+headroom, exhausted root disk/inodes or available memory, or any Linux PSI
+some avg10 at least 90% marks saturation. Missing key counters can leave health
+unknown. Even a healthy snapshot cannot authorize admission.
+
+Native host procfs supplies CPU count, memory, swap and pressure. statvfs covers
+the root filesystem. Live cgroup v2 reads support Docker system.slice scopes
+and docker/ID directories. CPU time and event counts are cumulative per cgroup.
+Optional `--sample-ms 50` requests a second CPU reading after a 50–1000 ms
+delay. A decrease yields null. No history is kept by the reader. Disk usage is
+the last sampled writable layer. The billing parser also returns zero on invalid
+sizes, so zero is conservatively unavailable. Null covers missing or unlimited
+limits and unsupported counters. There is no trusted job or progress stream yet.
+CPU activity never changes the unknown progress state.
 
 **Storage** — append-only JSONL under `${CLIHOST_BILLING_DIR:=/home/dokku/.clihost-billing}`
 (gitignored: `.clihost-billing/`):
