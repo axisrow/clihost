@@ -25,6 +25,8 @@
   <meta name="twitter:image:alt" content="A man showing both palms at an empty desk. Look, no hands. My agent’s still working.">
   <link rel="icon" href="mark.svg?v=cli" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="macbook-3d/landing-model.css">
+  <link rel="stylesheet" href="desk-pilot.css">
 </head>
 <body id="top">
   <a class="skip" href="#content" data-i18n="skip">Перейти к содержанию</a>
@@ -62,6 +64,7 @@
       <p><span data-i18n="run">Запустите Claude Code или Codex на&nbsp;сервере.</span>
         <span data-i18n="access">Агенту не&nbsp;нужен полный доступ к&nbsp;ноутбуку.</span></p>
       <div class="actions">
+        <div class="trial-cta">
         <a class="primary" href="https://clihost.etopro.com/auth/github/waitlist?lang=ru">
           <span aria-hidden="true" data-i18n="waitlistAction">Записаться в лист ожидания</span>
           <svg width="1.3em" height="1.3em" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -69,6 +72,8 @@
           </svg>
           <span class="sr-only" data-i18n="free">Записаться в лист ожидания через&nbsp;GitHub</span>
         </a>
+          <span class="trial-label" data-i18n="trial">Попробуйте бесплатно</span>
+        </div>
         <a class="self" href="https://github.com/axisrow/clihost#quick-start">
           <span data-i18n="start">Быстрый старт на&nbsp;своём сервере</span>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true">
@@ -76,11 +81,25 @@
           </svg>
         </a>
       </div>
-      <img class="device" id="device" width="1896" height="830" alt="" fetchpriority="high">
-      <script>
-        const platform = navigator.userAgentData?.platform || navigator.platform;
-        document.getElementById("device").src = /^(Mac|iPhone|iPad|iPod)/i.test(platform) ? "mac.webp" : "pc.webp";
-      </script>
+      <div id="device-stage">
+        <img class="device" id="device" width="1896" height="830" alt="" fetchpriority="high">
+        <section id="viewer" hidden aria-label="MacBook Air 3D">
+          <canvas id="scene" tabindex="0" aria-label="MacBook Air 3D"></canvas>
+          <div data-model-top aria-hidden="true"><svg id="mark" hidden viewBox="0 0 100 122"></svg></div>
+          <div data-model-actions data-model-bottom>
+            <button type="button" class="model-lid" id="lid" aria-expanded="false"><span>Открыть крышку</span></button>
+            <button type="button" id="fullscreen" class="model-icon" aria-label="Fullscreen" hidden></button>
+            <div id="swatches" hidden></div><output id="finish-name" hidden>Silver</output>
+            <button type="button" id="auto" aria-pressed="false" hidden></button>
+            <button type="button" id="out" class="model-icon" hidden></button>
+            <button type="button" id="in" class="model-icon" hidden></button>
+            <button type="button" id="reset" class="model-icon" hidden></button>
+          </div>
+          <img id="reference" alt="" hidden src="mac.webp">
+          <p id="status" role="status" hidden></p>
+        </section>
+      </div>
+      <script src="macbook-3d/landing-model.js"></script>
       <noscript><img class="device" width="1895" height="830" src="pc.webp" alt=""></noscript>
     </section>
 
@@ -135,9 +154,21 @@
               <span>server / ttyd1</span>
               <span data-i18n="demo">Пример</span>
             </figcaption>
-            <pre id="desk-output"><code><span class="prompt">$</span> pytest -q tests/coupon
-<span class="progress" aria-hidden="true">........................</span>
-<span class="result">24 passed in 3.42s</span></code></pre>
+            <div id="desk-output" class="desk-cli" data-step="0" aria-label="Claude Code example session">
+  <div class="desk-titlebar"><span class="traffic" aria-hidden="true"><i></i><i></i><i></i></span><strong>Claude Code</strong><span class="desk-demo-tag" data-i18n="demo">Пример</span></div>
+  <div class="desk-body">
+    <div class="desk-agent"><svg viewBox="0 0 64 48" width="48" height="36" aria-hidden="true"><path fill="#d47f60" d="M8 3H56V12H64V31H56V40H48V48H42V40H36V48H30V40H24V48H18V40H8V31H0V12H8Z"/><path fill="#242830" d="M16 12H21V22H16ZM43 12H48V22H43Z"/></svg><div><b>Claude Code</b><div class="desk-dim">server / ttyd1 · ~/project</div></div></div>
+    <div class="desk-user"><span class="desk-caret">❯</span> Fix a coupon that applies twice.</div>
+    <div class="desk-transcript">
+      <div class="desk-step desk-s1"><div class="desk-tool"><i></i><b>Read</b><span>(src/coupons.py)</span></div><div class="desk-dim desk-nested"><span class="desk-call-running">└─ Running…</span><span class="desk-call-done">└─ Found duplicate application</span></div></div>
+      <div class="desk-step desk-s2"><div class="desk-tool"><i></i><b>Edit</b><span>(src/coupons.py)</span></div><div class="desk-dim desk-nested"><span class="desk-call-running">└─ Running…</span><span class="desk-call-done">└─ Guard repeat application</span></div></div>
+      <div class="desk-step desk-s3"><div class="desk-tool"><i></i><b>Bash</b><span>(pytest -q tests/coupon)</span></div><div class="desk-nested desk-result"><span class="desk-running">└─ Running… (timeout 2m)</span><span class="desk-done">└─ 24 passed in 3.42s</span></div></div>
+      <div class="desk-step desk-s4 desk-summary"><span class="desk-result">●</span> Fixed. All 24 tests pass.</div>
+    </div>
+    <div class="desk-input"><span>❯</span><span class="desk-cursor" aria-hidden="true"></span><span class="desk-dim desk-next">Ready for the next task</span></div>
+    <div class="desk-footer"><span class="desk-running"><span class="desk-spinner">✳</span> <span class="desk-progress-label">Working on the server…</span></span><span class="desk-done"><span class="desk-result">✓</span> Done · session remains available</span></div>
+  </div>
+</div>
             <pre id="flight-output" hidden><code><span class="prompt">$</span> pytest -q tests/api
 <span class="progress" aria-hidden="true">....................</span>
 <span class="result">20 passed in 7.61s</span></code></pre>
@@ -195,5 +226,6 @@ docker build -t clihost .</code></pre>
     <a href="https://github.com/axisrow/clihost/issues" data-i18n="issues">Issues</a>
   </footer>
   <script src="landing.js"></script>
+  <script src="desk-pilot.js"></script>
 </body>
 </html>

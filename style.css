@@ -133,6 +133,7 @@ p { color: var(--muted); text-wrap: pretty }
 .hero p span { display: block }
 .actions {
   position: relative;
+  align-items: flex-start;
   z-index: 1;
   justify-content: center;
   gap: 14px;
@@ -150,6 +151,8 @@ p { color: var(--muted); text-wrap: pretty }
   padding: .92em 1.35em;
   border-radius: 10px;
 }
+.trial-cta { display: grid; justify-items: stretch; gap: .3em; text-align: center }
+.trial-label { color: #546177; font-size: .75em; font-weight: 500; line-height: 1.2 }
 .primary { background: #000; color: white; text-wrap: balance }
 .primary:hover { background: #222; color: white }
 .self { background: white; box-shadow: inset 0 0 0 1px #bbc8da }
@@ -309,8 +312,10 @@ footer strong { margin-right: auto }
     letter-spacing: -.02em;
   }
   .hero p span { display: inline }
-  .actions { flex-direction: column; margin-top: 24px; gap: 10px; font-size: clamp(14px, 4vw, 16px) }
+  .actions { flex-direction: column; align-items: center; margin-top: 24px; gap: 10px; font-size: clamp(14px, 4vw, 16px) }
   .actions a { width: min(96%, 350px); padding: .85em .55em }
+  .trial-cta { width: min(96%, 350px) }
+  .trial-cta .primary { width: 100% }
   .device { width: 100%; margin-top: clamp(12px, 3vh, 30px) }
   .row { padding: 52px 0; gap: 24px }
   h2 { font-size: 32px }
