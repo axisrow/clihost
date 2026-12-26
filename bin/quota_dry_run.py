@@ -79,7 +79,9 @@ def _preview(case):
             raise ValueError
         if used == 100:
             deadlines.append(reset)
-        lasts = row.get("pace", {}).get(lane, {}).get("willLastToReset")
+        pace = row.get("pace")
+        forecast = pace.get(lane) if pace is not None else None
+        lasts = forecast.get("willLastToReset") if forecast is not None else None
         windows[lane] = {
             "remainingPercent": 100 - used,
             "resetsAt": utc(reset),

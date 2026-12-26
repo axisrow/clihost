@@ -149,3 +149,21 @@ def test_unknown_forecast_never_invents_a_pace(case):
 ])
 def test_invalid_envelope(case, change):
     assert preview(case | change) == {"decision": "unknown"}
+
+
+@pytest.mark.parametrize("pace", [None, {"primary": None}])
+@pytest.mark.parametrize("used,cooldown,deadline", [
+    (35, None, None),
+    (35, "2026-12-26T12:02:00Z", "2026-12-26T12:02:00Z"),
+    (100, None, "2026-12-26T14:00:00Z"),
+    (100, "2026-12-26T15:00:00Z", "2026-12-26T15:00:00Z"),
+])
+def test_null_pace_preserves_blocking_deadlines(case, pace, used, cooldown, deadline):
+    row(case)["pace"] = pace
+    row(case)["usage"]["primary"]["usedPercent"] = used
+    if cooldown:
+        case["retryAfterUntil"] = cooldown
+    result = preview(case)
+    assert result["decision"] == ("wait" if deadline else "unknown")
+    assert result.get("recheckAt") == deadline
+    assert result["windows"]["primary"]["willLastToReset"] is None
