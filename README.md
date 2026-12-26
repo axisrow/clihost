@@ -2,6 +2,8 @@
 
 Docker container with web terminal (TTYD) and AI CLI tools (Claude Code, Codex, Antigravity CLI, Copilot, OpenCode, Droid, Hermes). Each tool can be excluded at build time for a lighter image — see [Модульный состав образа](#модульный-состав-образа). The web terminal proxy uses a multithreaded HTTP server — concurrent connections do not block each other.
 
+> **Документация для пользователей:** [docs/README.md](docs/README.md) — стартовая страница: Cloud/waitlist, пошаговый Docker-запуск, доступ (веб-терминал и SSH), переменные окружения, данные `/home/hapi`, backup/update, `/health`, типичные проблемы.
+
 ## Quick Start
 
 ```bash
