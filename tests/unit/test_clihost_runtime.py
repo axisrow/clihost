@@ -110,7 +110,7 @@ esac
         self.assertEqual(workers[0]["cpu_usage_us"], 100)
         self.assertEqual(before, self.cli("raw", "--per-container"))
 
-    def test_incomplete_inventory_never_advertises_slots(self):
+    def install_inventory_stub(self):
         self.write("docker", """#!/bin/bash
 for key in a b; do
     name=clihost-$key.web.1
@@ -118,6 +118,7 @@ for key in a b; do
     case "$1" in
         ps) if [[ "$*" == *--filter* ]]; then
                 [[ "$key" == b && "$MODE" == stats_only ]] && exit 0
+                [[ "$key" == b && "$MODE" == filter_partial ]] && exit 7
                 echo "$name"
             else
                 [[ "$key" == b && "$MODE" == partial ]] && exit 1
@@ -125,9 +126,12 @@ for key in a b; do
                 echo '{"ID":"'"${id:0:12}"'","Names":"'"$name"'","State":"running"}'
             fi ;;
         inspect) if [[ "${!#}" == "$name" ]]; then
+                [[ "$key" == b && "$MODE" == inspect_failed_only ]] && exit 1
+                [[ "$key" == b && "$MODE" == empty_only ]] && exit 0
                 echo '{"name":"/'"$name"'","status":"running","id":"'"$id"'"}'
+                [[ "$key" == b && "$MODE" == inspect_error ]] && exit 1
             fi ;;
-        stats) [[ "$key" == b && "$MODE" == inspect_only ]] && exit 0
+        stats) [[ "$key" == b && "$MODE" == *_only && "$MODE" != stats_only ]] && exit 0
             echo '{"Name":"'"$name"'","CPUPerc":"10.00%"}' ;;
     esac
 done
@@ -137,7 +141,26 @@ if [[ "$1" == ps ]]; then
 fi
 """)
         (self.root / "docker").chmod(0o700)
-        for mode in ("complete", "partial", "failed", "filter_failed", "inspect_only", "stats_only"):
+
+    def test_filter_failure_preserves_billing_and_invalidates_inventory(self):
+        self.install_inventory_stub()
+        for mode, code in (("filter_partial", 7), ("filter_failed", 1)):
+            with self.subTest(mode=mode):
+                self.save()
+                self.env["MODE"] = mode
+                with self.assertRaises(subprocess.CalledProcessError) as error:
+                    self.cli("collect")
+                self.assertEqual(error.exception.returncode, code)
+                self.assertEqual(json.loads(self.cli("raw", "--per-container")), [])
+                self.assertFalse(list((self.root / "samples").glob("*.jsonl")))
+                result = self.snapshot()
+                self.assertEqual(result["collector"], "unavailable")
+                self.assertIsNone(result["host"]["available_slots"])
+
+    def test_incomplete_inventory_never_advertises_slots(self):
+        self.install_inventory_stub()
+        for mode in ("complete", "partial", "failed", "inspect_only", "stats_only",
+                     "inspect_failed_only", "empty_only", "inspect_error"):
             with self.subTest(mode=mode):
                 self.env["MODE"] = mode
                 self.cli("collect")

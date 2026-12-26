@@ -159,21 +159,34 @@ cmd_collect() {
   # Preserve partial output for billing, but never use it to infer free slots.
   local ps_ok=1
   ps_json="$(docker ps -a -s --format '{{json .}}' 2>/dev/null)" || ps_ok=0
-  inspect_json="$(docker ps -a --filter "name=${CLIHOST_APP_PREFIX}" --format '{{.Names}}' 2>/dev/null \
-    | while IFS= read -r name; do
-        [ -n "${name}" ] || continue
-        docker inspect --format \
-          '{"id":"{{.Id}}","name":{{printf "%q" .Name}},"restart_count":{{.RestartCount}},"status":{{printf "%q" .State.Status}},"exit_code":{{.State.ExitCode}},"oom_killed":{{.State.OOMKilled}}}' \
-          "${name}" 2>/dev/null || true
-      done)" || ps_ok=0
-
   local out metadata
   metadata="$(mktemp "${STATE_DIR}/last-collect.XXXXXXXX")"
   trap 'rm -f -- "$metadata"' EXIT
+  local filtered_names status
+  filtered_names="$(docker ps -a --filter "name=${CLIHOST_APP_PREFIX}" --format '{{.Names}}' 2>/dev/null)" || {
+    status=$?
+    # Preserve the original billing failure and invalidate any previous capacity.
+    printf '{}\n' > "${metadata}"
+    mv -- "${metadata}" "${LAST_COLLECT_FILE}"
+    trap - EXIT
+    return "${status}"
+  }
+  inspect_json="$(
+      inspect_status=0
+      while IFS= read -r name; do
+        [ -n "${name}" ] || continue
+        docker inspect --format \
+          '{"id":"{{.Id}}","name":{{printf "%q" .Name}},"restart_count":{{.RestartCount}},"status":{{printf "%q" .State.Status}},"exit_code":{{.State.ExitCode}},"oom_killed":{{.State.OOMKilled}}}' \
+          "${name}" 2>/dev/null || inspect_status=1
+      done <<< "${filtered_names}"
+      exit "${inspect_status}"
+  )" || ps_ok=0
+
   out="$(
     CLIHOST_TS="${ts}" \
     CLIHOST_PREFIX="${CLIHOST_APP_PREFIX}" \
     CLIHOST_STATS_JSON="${stats_json}" \
+    CLIHOST_FILTERED_NAMES="${filtered_names}" \
     CLIHOST_PS_OK="${ps_ok}" \
     CLIHOST_PS_JSON="${ps_json}" \
     CLIHOST_INSPECT_JSON="${inspect_json}" \
@@ -289,9 +302,12 @@ for name, ps_row in sorted(ps_by_name.items()):
 # source indicate a partial listing or a race. Invalidate the latest snapshot
 # even when the previous inventory is still within its freshness window.
 ps_names = {w["container"] for w in workers}
+filtered_names = {name for name in os.environ["CLIHOST_FILTERED_NAMES"].splitlines()
+                  if name.startswith(prefix)}
 inspect_names = {name for name in inspect_by_name if name.startswith(prefix)}
 stats_names = {name for name in stats_by_name if name.startswith(prefix)}
-if os.environ["CLIHOST_PS_OK"] != "1" or inspect_names != ps_names or not stats_names <= ps_names:
+if (os.environ["CLIHOST_PS_OK"] != "1" or filtered_names != ps_names
+        or inspect_names != ps_names or not stats_names <= ps_names):
     workers = None
 
 # Keep only the latest inventory, outside the billing history.
