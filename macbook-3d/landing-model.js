@@ -4,10 +4,16 @@
   const viewer = document.getElementById("viewer");
   const platform = navigator.userAgentData?.platform || navigator.platform;
   const isApple = /^(Mac|iPhone|iPad|iPod)/i.test(platform);
-  // Preserve the prior image selection; only Mac and iPhone get the interactive model.
+  // Preserve platform images; use the existing Apple model or the original Windows ThinkPad.
   img.src = isApple ? "mac.webp" : "pc.webp";
   const isIPad = /iPad/i.test(navigator.userAgent) || (/Mac/i.test(platform) && navigator.maxTouchPoints > 1);
-  if (!/^(Mac|iPhone)/i.test(platform) || isIPad) return;
+  const isWindows = /^Win/i.test(platform) && !/Windows Phone/i.test(navigator.userAgent);
+  if (!isWindows && (!/^(Mac|iPhone)/i.test(platform) || isIPad)) return;
+  const family = isWindows ? "model-windows" : "model-apple";
+  // Reserve Windows model height before first paint, not when the lid opens.
+  if (isWindows) stage.classList.add(family);
+  const deviceName = isWindows ? "ThinkPad" : "MacBook Air";
+  viewer.setAttribute("aria-label", deviceName + " 3D");
   const label = () => {
     const lang = document.documentElement.lang || "ru";
     const open = document.getElementById("lid").getAttribute("aria-expanded") === "true";
@@ -21,7 +27,7 @@
   new ResizeObserver(setCopyBottom).observe(hero);new ResizeObserver(setCopyBottom).observe(action);setCopyBottom();
   const inside = e => {const r=img.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;};
   canvas.addEventListener('wheel',e=>e.stopImmediatePropagation(),{capture:true,passive:true});
-  function syncLabel() { lid.querySelector("span").textContent = label();canvas.setAttribute("aria-label", "MacBook Air 3D: " + label()); }
+  function syncLabel() { lid.querySelector("span").textContent = label();canvas.setAttribute("aria-label", deviceName + " 3D: " + label()); }
   const obs = new MutationObserver(syncLabel);
   obs.observe(lid, {attributes:true,attributeFilter:["aria-expanded"]});
   obs.observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
@@ -34,14 +40,14 @@
     pointer = null;
   });
   const start = () => {
-    stage.classList.add("model-apple");
+    stage.classList.add(family);
     viewer.hidden = false;
     const state = new MutationObserver(() => {
-      if(viewer.dataset.failed === "true") {stage.classList.remove("model-ready","model-apple");viewer.hidden=true;state.disconnect();}
+      if(viewer.dataset.failed === "true") {stage.classList.remove("model-ready",family);viewer.hidden=true;state.disconnect();}
       else if(viewer.dataset.ready === "true") {stage.classList.add("model-ready");syncLabel();}
     });
     state.observe(viewer, {attributes:true,attributeFilter:["data-ready","data-failed"]});
-    import("./model.js").catch(() => {viewer.dataset.failed="true";});
+    import(isWindows ? "../thinkpad-3d/model.js" : "./model.js").catch(() => {viewer.dataset.failed="true";});
   };
   if ("IntersectionObserver" in window) {
     const io = new IntersectionObserver(entries => {if(entries.some(e=>e.isIntersecting)){io.disconnect();start();}}, {rootMargin:"150px"});
