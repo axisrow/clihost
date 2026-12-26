@@ -18,8 +18,6 @@
 /* The hero copy remains legible above the lid, rather than moving to create space. */
 #device-stage.model-ready #viewer::after {content:"";position:absolute;left:0;right:0;top:0;height:var(--copy-bottom,42%);background:linear-gradient(to bottom,#fff 0%,rgba(255,255,255,.96) 76%,rgba(255,255,255,0) 100%);pointer-events:none;}
 
-/* The original ThinkPad opens taller than its closed photo at the same scale.
-   One fixed Windows-only reserve prevents clipping without a click-time layout jump. */
-.hero:has(#device-stage.model-windows) {min-height:calc(min(79vw,1510px) + 32px);}
-@media (max-width:960px) {.hero:has(#device-stage.model-windows) {min-height:calc(86vw + 32px);}}
-@media (max-width:700px) {.hero:has(#device-stage.model-windows) {min-height:calc(89vw + 32px);}}
+/* Reserve the measured height of the unchanged ThinkPad at its limited
+   landing orbit range, including open lid, before any interaction. */
+.hero:has(#device-stage.model-windows) {min-height:calc(min(87vw,1669px) + 32px);}

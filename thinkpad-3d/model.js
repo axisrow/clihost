@@ -19,73 +19,103 @@ try {
   control.target.copy(target);
   control.enableZoom=false;
   control.enablePan=false;
-  control.enableDamping=true;
-  control.dampingFactor=.15;
-  control.minPolarAngle=t3(6);
-  control.maxPolarAngle=t3(174);
+  // A landing drag ends at pointer-up; no residual orbit while scrolling
+  // or while the lid animation is running.
+  control.enableDamping=false;
+  // This landing is an opening interaction, not the unrestricted 360° source viewer.
+  // These orbit limits were measured against the exact closed/open geometry at the
+  // fixed landing scale; they prevent an unfit orientation without zooming out.
+  control.minAzimuthAngle=t3(-33);
+  control.maxAzimuthAngle=t3(33);
+  control.minPolarAngle=t3(62);
+  control.maxPolarAngle=t3(82);
   control.rotateSpeed=.75;
   control.autoRotate=false;
   control.update();
   let angle=0,desired=0,startAngle=0,started=0,duration=0,frame=0,dragging=false,initialized=false;
-  let width=1,height=1,anchor=.65,worldWidth=435,anchors=[];
+  let width=1,height=1,anchorX=.5,anchorY=.65,preferredY=.65,worldWidth=435,anchors=[];
+  const step=3,point=new z(),samples=[],framedPosition=new z(),framedRotation=camera.quaternion.clone();
+  let framingDirty=true;
+  // Cache world-space bounding-box corners once for each lid angle. Orbit
+  // changes only their projection; it never modifies the original geometry.
+  for(let sampleAngle=0;sampleAngle<=108;sampleAngle+=step) {
+    source.laptop.open(sampleAngle);
+    source.laptop.model.updateMatrixWorld(true);
+    const points=[];
+    source.laptop.model.traverse(mesh=>{
+      if(!mesh.isMesh) return;
+      const geom=mesh.geometry;
+      if(!geom.boundingBox) geom.computeBoundingBox();
+      const {min,max}=geom.boundingBox;
+      for(const x of [min.x,max.x]) for(const y of [min.y,max.y]) for(const zz of [min.z,max.z]) {
+        point.set(x,y,zz).applyMatrix4(mesh.matrixWorld);
+        points.push(point.x,point.y,point.z);
+      }
+    });
+    samples.push(new Float64Array(points));
+  }
+  source.laptop.open(0);
   function projection() {
     // Camera distance, target, FOV and scale are independent of lid angle.
-    // Only the projection's vertical framing follows the opening lid smoothly,
+    // Only the projection framing follows the opening lid and orbit smoothly,
     // keeping the exact geometry visible without moving the page or text.
     camera.aspect=width/height;
     camera.fov=360/Math.PI*Math.atan((worldWidth/camera.aspect)/(2*distance));
     camera.near=distance-500;
     camera.far=distance+600;
     camera.updateProjectionMatrix();
-    camera.projectionMatrix.elements[8]=0;
-    camera.projectionMatrix.elements[9]=2*anchor-1;
+    camera.projectionMatrix.elements[8]=1-2*anchorX;
+    camera.projectionMatrix.elements[9]=2*anchorY-1;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
-  function fitAnchors(preferred) {
-    // At fixed scale compute one safe vertical anchor per sampled opening angle.
-    // The closed pose keeps the original photo's placement; the opened lid can
-    // use the pre-reserved space below it without changing page geometry.
-    const corners = new z(), padding=16, entries=[];
-    anchor=.5;
+  function fitAnchors() {
+    // Reproject cached geometry under the ACTUAL orbit camera, not just the
+    // initial camera or viewport. FOV and distance remain fixed.
+    const corners=new z(),padding=Math.min(16,width*.01,height*.01),entries=[];
+    anchorX=anchorY=.5;
     projection();
     camera.updateMatrixWorld(true);
-    for(let testAngle=0;testAngle<=108;testAngle+=6) {
-      let minY=Infinity,maxY=-Infinity;
-      source.laptop.open(testAngle);
-      source.laptop.model.updateMatrixWorld(true);
-      source.laptop.model.traverse(mesh=>{
-        if(!mesh.isMesh) return;
-        const geom=mesh.geometry;
-        if(!geom.boundingBox) geom.computeBoundingBox();
-        const {min,max}=geom.boundingBox;
-        for(const x of [min.x,max.x]) for(const y of [min.y,max.y]) for(const zz of [min.z,max.z]) {
-          corners.set(x,y,zz).applyMatrix4(mesh.matrixWorld).project(camera);
-          const pixel=(1-corners.y)*height/2;
-          minY=Math.min(minY,pixel);maxY=Math.max(maxY,pixel);
-        }
-      });
-      const low=padding-minY,high=height-padding-maxY;
-      const preferredOffset=preferred*height-height/2;
-      const offset=low<=high?Math.max(low,Math.min(high,preferredOffset)):(low+high)/2;
-      entries.push({anchor:.5+offset/height,bounds:[minY+offset,maxY+offset,height,low<=high]});
+    for(const points of samples) {
+      let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+      for(let i=0;i<points.length;i+=3) {
+        corners.set(points[i],points[i+1],points[i+2]).project(camera);
+        const x=(1+corners.x)*width/2,y=(1-corners.y)*height/2;
+        minX=Math.min(minX,x);maxX=Math.max(maxX,x);
+        minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+      }
+      const lowX=padding-minX,highX=width-padding-maxX;
+      const lowY=padding-minY,highY=height-padding-maxY;
+      const preferredOffset=preferredY*height-height/2;
+      const dx=lowX<=highX?Math.max(lowX,Math.min(highX,0)):(lowX+highX)/2;
+      const dy=lowY<=highY?Math.max(lowY,Math.min(highY,preferredOffset)):(lowY+highY)/2;
+      const fit=lowX<=highX&&lowY<=highY;
+      entries.push({x:.5+dx/width,y:.5+dy/height,
+        bounds:[minY+dy,maxY+dy,height,fit],
+        boundsXY:[minX+dx,minY+dy,maxX+dx,maxY+dy,width,height,fit]});
     }
-    source.laptop.open(angle);
     anchors=entries;
-    canvas.dataset.fitAll=String(entries.every(e=>e.bounds[3]));
+    framedPosition.copy(camera.position);framedRotation.copy(camera.quaternion);
+    framingDirty=false;
+    canvas.dataset.fitAll=String(entries.every(e=>e.boundsXY[6]));
   }
   function frameAnchor() {
-    const i=Math.max(0,Math.min(anchors.length-1,angle/6)),lo=Math.floor(i),hi=Math.min(lo+1,anchors.length-1),t=i-lo;
+    const i=Math.max(0,Math.min(anchors.length-1,angle/step)),lo=Math.floor(i),hi=Math.min(lo+1,anchors.length-1),t=i-lo;
     if(anchors[lo]) {
-      anchor=anchors[lo].anchor+(anchors[hi].anchor-anchors[lo].anchor)*t;
+      anchorX=anchors[lo].x+(anchors[hi].x-anchors[lo].x)*t;
+      anchorY=anchors[lo].y+(anchors[hi].y-anchors[lo].y)*t;
       canvas.dataset.fitBounds=JSON.stringify(anchors[lo].bounds);
+      canvas.dataset.fitBoundsXY=JSON.stringify(anchors[lo].boundsXY);
     }
   }
   function resize() {
     width=Math.max(1,viewer.clientWidth);
     height=Math.max(1,viewer.clientHeight);
     const vr=viewer.getBoundingClientRect(),ir=device.getBoundingClientRect();
-    worldWidth=390*width/Math.max(1,ir.width);
-    fitAnchors((ir.top-vr.top+ir.height*.52)/height);frameAnchor();
+    // The full-size desktop composition is unchanged. Narrowed desktop
+    // windows use the same max 89%-width ratio rather than a larger model.
+    worldWidth=390*width/Math.max(1,Math.min(ir.width,width*.89));
+    preferredY=(ir.top-vr.top+ir.height*.52)/height;
+    framingDirty=true;fitAnchors();frameAnchor();
     renderer.setPixelRatio(Math.min(2,Math.max(1,devicePixelRatio),Math.sqrt(3.6e6/(width*height))));
     renderer.setSize(width,height,false);
     projection();
@@ -101,6 +131,7 @@ try {
       if(t>=1){angle=desired;duration=0;}
     }
     const moving=control.update();
+    if(framingDirty||!camera.position.equals(framedPosition)||!camera.quaternion.equals(framedRotation)) fitAnchors();
     frameAnchor();projection();
     source.set(angle,camera.position,0);
     renderer.render(source.scene,camera);
@@ -108,6 +139,7 @@ try {
     canvas.dataset.camera=JSON.stringify([camera.position.x,camera.position.y,camera.position.z,camera.fov,control.target.x,control.target.y,control.target.z]);
     canvas.dataset.modelAngle=String(angle);
     canvas.dataset.scale=String(worldWidth);
+    canvas.dataset.projection=JSON.stringify([camera.projectionMatrix.elements[8],camera.projectionMatrix.elements[9]]);
     if(!initialized){initialized=true;viewer.dataset.ready="true";}
     if(duration||dragging||moving) schedule();
   }
