@@ -6,6 +6,7 @@ import re
 import shlex
 import stat
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -2365,16 +2366,33 @@ class TestClaudeNativeZaiConfig(unittest.TestCase):
         )
 
     def test_glm_wrapper_stays_compatible_with_zai_token(self):
-        glm = GLM.read_text()
-        self.assertIn("ANTHROPIC_BASE_URL=https://api.z.ai/api/coding/paas/v4", glm)
-        self.assertIn(
-            'ANTHROPIC_AUTH_TOKEN="${ZAI_TOKEN:?ZAI_TOKEN environment variable is required}"',
-            glm,
-        )
-        self.assertIn("ANTHROPIC_DEFAULT_HAIKU_MODEL=glm-4.7", glm)
-        self.assertIn("ANTHROPIC_DEFAULT_SONNET_MODEL=glm-5.2[1m]", glm)
-        self.assertIn("ANTHROPIC_DEFAULT_OPUS_MODEL=glm-5.2[1m]", glm)
-        self.assertIn("CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000", glm)
+        expected = json.loads(CLAUDE_SETTINGS_TEMPLATE.read_text())["env"]
+        with tempfile.TemporaryDirectory() as tmp:
+            claude = pathlib.Path(tmp) / "claude"
+            claude.write_text(
+                f"#!{sys.executable}\n"
+                "import json, os, sys\n"
+                "print(json.dumps([dict(os.environ), sys.argv[1:]]))\n"
+            )
+            claude.chmod(0o755)
+            args = ["--print", "two words", "*"]
+            result = subprocess.run(
+                ["/bin/bash", GLM, *args], capture_output=True, text=True, check=True,
+                env={"PATH": tmp, "ZAI_TOKEN": "test-only"},
+            )
+            env, argv = json.loads(result.stdout)
+            self.assertEqual(argv, args)
+            self.assertEqual(env["ANTHROPIC_AUTH_TOKEN"], "test-only")
+            for key, value in expected.items():
+                self.assertEqual(env.get(key), value, key)
+            self.assertNotIn("API_TIMEOUT_MS", env)
+            self.assertNotIn("CLAUDE_CODE_AUTO_COMPACT_WINDOW", env)
+
+            missing = subprocess.run(
+                ["/bin/bash", GLM], capture_output=True, text=True, env={"PATH": tmp},
+            )
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertIn("ZAI_TOKEN environment variable is required", missing.stderr)
 
     def test_entrypoint_copies_template_when_settings_missing(self):
         result = self._run_helper()
