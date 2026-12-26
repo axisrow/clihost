@@ -117,3 +117,29 @@ Reuse the fake harness pattern from [the AO pilot](../tests/acceptance/ao_pilot_
 and the bridge's synthetic SDK stdio tests. These vectors specify expected
 behavior. Image installation, scoped live attribution, queue recovery,
 admission and end-to-end switches still require independent verification.
+
+## Measured offline bridge check
+
+On Linux x86_64, unpack the bridge commit above into an empty directory.
+Use Swift 6.2.3 Jammy (image digest
+`sha256:33c73fc133767cdaafde26f0f9967c96ab25ff77618b7df1eabf46140bf2b6e6`).
+With locked dependencies, `swift build --build-tests -j 4 --force-resolved-versions`
+reported 231.27 s. With networking disabled, `swift test --skip-build` passed
+4/4 in 0.169 s, including the real SDK stdio test with a fake CLI.
+
+A second offline run against `.build/debug/codexbar-mcp` took 17.655 s
+including container startup. Put a synthetic executable named `codexbar` first
+in an isolated absolute PATH. Have it check the argv prefix
+`usage --format json --no-credits --provider` and print one JSON row per call.
+Initialize stdio with MCP 2025-06-18 and inspect structuredContent and text.
+
+* For claude use the sample above with source `claude`, updatedAt
+  `2026-12-26T11:58:00Z` and a synthetic usage.accountEmail. The source and email
+  disappeared, the old timestamp and native pace survived. The consumer must
+  reject this result for both source and freshness.
+* For codex return an OAuth primary window with usageKnown false and usedPercent
+  50. Only usageKnown false survived in that window.
+* Requesting provider `all` returned invalid_provider.
+
+This exercised the bridge in a Swift container with synthetic input. No real
+CodexBar login, provider, inference, CLIHost deployment or Mac was involved.
