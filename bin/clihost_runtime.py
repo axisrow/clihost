@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import time
 
 from clihost_billing_lib import parse_ts
@@ -124,6 +125,77 @@ def inventory(path, interval):
     return "fresh", age, rows
 
 
+def event_time(value):
+    if not isinstance(value, str) or not re.fullmatch(
+            r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,9})?(?:Z|\+00:00)", value):
+        return None
+    ts = parse_ts(value)
+    return ts if ts and ts > 0 else None
+
+
+def trusted_jobs(path, host_id, interval, now):
+    """Only the trusted host account may publish the latest job snapshot."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as source:
+            info = os.fstat(fd)
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+                    or info.st_mode & 0o077 or info.st_size > 1024 * 1024):
+                return None, {}
+            raw = source.read(1024 * 1024 + 1)
+            if len(raw) != info.st_size:
+                return None, {}
+            data = json.loads(raw)
+    except (OSError, ValueError, RecursionError):
+        return None, {}
+    if not isinstance(data, dict) or data.get("host_id") != host_id:
+        return None, {}
+    ts = event_time(data.get("ts"))
+    if ts is None or not 0 <= now - ts <= 2.5 * interval:
+        return None, {}
+    return (ts, data["jobs"]) if isinstance(data.get("jobs"), dict) else (None, {})
+
+
+def add_events(result, row, snapshot, now):
+    started = event_time(row.get("started_at"))
+    finished = event_time(row.get("finished_at"))
+    result.update(process_event=None, process_age_s=None, progress_at=None)
+    if started is None or started > now:
+        return
+    if row["status"] in ("exited", "dead"):
+        if finished is not None and started <= finished <= now:
+            result.update(process_event="finished", process_age_s=int(now - finished))
+        return
+    if row["status"] != "running":
+        return
+    result.update(process_event="started", process_age_s=int(now - started))
+    published, jobs = snapshot
+    job = jobs.get(row["id"])
+    if (not isinstance(job, dict) or job.get("app") != row["app"]
+            or job.get("started_at") != row["started_at"]
+            or not isinstance(job.get("job_id"), str)
+            or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", job["job_id"])
+            or started > published):
+        return
+    result["job_id"] = job["job_id"]
+    progress = job.get("progress")
+    when = event_time(job.get("progress_at"))
+    if (progress in ("running", "waiting_on_model", "waiting_on_gate",
+                     "waiting_on_input", "suspected_stall")
+            and when is not None and started <= when <= published):
+        result.update(progress=progress, progress_at=job["progress_at"],
+                      progress_age_s=int(now - when))
+
+
+def tenant_view(snapshot, principal, grants):
+    """Host API. The caller supplies an authenticated principal and private grants."""
+    app = grants.get(principal) if isinstance(principal, str) and principal else None
+    if not isinstance(app, str) or not app:
+        raise PermissionError("no application grant")
+    return dict(collector=snapshot["collector"], age_s=snapshot["age_s"],
+                workers=[w for w in snapshot["workers"] if w["app"] == app])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("metadata", type=Path)
@@ -153,6 +225,12 @@ def main():
         time.sleep(args.sample_ms / 1000)
     snapshot["workers"] = [worker(args.linux_root, row, before.get(row["id"]))
                            for row in selected]
+    if selected:
+        now = time.time()
+        jobs = trusted_jobs(args.metadata.with_name("runtime-jobs.json"), args.host_id,
+                            args.interval, now)
+        for result, row in zip(snapshot["workers"], selected):
+            add_events(result, row, jobs, now)
     snapshot["elapsed_ns"] = time.monotonic_ns() - snapshot["monotonic_ns"]
     if args.app is None and snapshot["host"]["health"] == "healthy":
         if any(w["observed_status"] == "running" and w["cpu_usage_us"] is None

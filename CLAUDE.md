@@ -402,8 +402,49 @@ Optional `--sample-ms 50` requests a second CPU reading after a 50–1000 ms
 delay. A decrease yields null. No history is kept by the reader. Disk usage is
 the last sampled writable layer. The billing parser also returns zero on invalid
 sizes, so zero is conservatively unavailable. Null covers missing or unlimited
-limits and unsupported counters. There is no trusted job or progress stream yet.
-CPU activity never changes the unknown progress state.
+limits and unsupported counters.
+
+**Process events and optional job snapshot**
+
+The same Docker inspect call supplies StartedAt and FinishedAt for the latest
+inventory. A running worker can have a start event and no known progress.
+Only a trusted host scheduler can supply the latter. The offline reader accepts
+one optional `state/runtime-jobs.json` in the operator's private billing store.
+No producer is installed here. Keep the store outside worker mounts. Publish
+by atomic replacement under the reader's UID, mode 0600, maximum 1 MiB.
+The following example uses a synthetic full Docker ID.
+
+```json
+{
+  "host_id": "lab-1",
+  "ts": "2026-12-26T12:00:00Z",
+  "jobs": {
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+      "app": "clihost-example",
+      "started_at": "2026-12-26T11:00:00.000000000Z",
+      "job_id": "job-12",
+      "progress": "waiting_on_gate",
+      "progress_at": "2026-12-26T11:59:45Z"
+    }
+  }
+}
+```
+
+Use a fresh UTC publication time (within 2.5 collector intervals), the exact
+Docker StartedAt string and an opaque job ID (1–128 ASCII letters, digits or
+`_.:-`). Drop completed assignments on publication. The host, full container
+ID, app and start must match. Missing or stale assignments leave job_id null.
+Only explicit running, waiting_on_model, waiting_on_gate, waiting_on_input or
+suspected_stall observations between start and publication get a progress age.
+Otherwise progress is unknown. CPU, process age and silence never imply a stall.
+The runtime reader stores no event history.
+
+For offline tenant authorization, pass the parsed operator snapshot to
+`clihost_runtime.tenant_view(snapshot, principal, grants)` with an already
+authenticated principal and a private principal-to-app mapping for this host.
+An unmapped caller is denied. The result includes only collection freshness
+and that app's workers. Keep grants, CLI arguments and the full snapshot under
+host control. Identity verification and SuperAO integration remain external.
 
 **Storage** — append-only JSONL under `${CLIHOST_BILLING_DIR:=/home/dokku/.clihost-billing}`
 (gitignored: `.clihost-billing/`):

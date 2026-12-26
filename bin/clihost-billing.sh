@@ -176,7 +176,7 @@ cmd_collect() {
       while IFS= read -r name; do
         [ -n "${name}" ] || continue
         docker inspect --format \
-          '{"id":"{{.Id}}","name":{{printf "%q" .Name}},"restart_count":{{.RestartCount}},"status":{{printf "%q" .State.Status}},"exit_code":{{.State.ExitCode}},"oom_killed":{{.State.OOMKilled}}}' \
+          '{"id":"{{.Id}}","started_at":"{{.State.StartedAt}}","finished_at":"{{.State.FinishedAt}}","name":{{printf "%q" .Name}},"restart_count":{{.RestartCount}},"status":{{printf "%q" .State.Status}},"exit_code":{{.State.ExitCode}},"oom_killed":{{.State.OOMKilled}}}' \
           "${name}" 2>/dev/null || inspect_status=1
       done <<< "${filtered_names}"
       exit "${inspect_status}"
@@ -296,6 +296,7 @@ for name, ps_row in sorted(ps_by_name.items()):
     workers.append({
         "app": sample["app"], "container": name, "id": cid if len(ps_id) >= 12 and cid.startswith(ps_id) else None,
         "status": status, "rootfs_bytes": rootfs_bytes or None,
+        "started_at": inspect_row.get("started_at"), "finished_at": inspect_row.get("finished_at"),
     })
 
 # stats only covers running containers. Extra names in either independent
