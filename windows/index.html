@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CLIHost Windows preview</title>
+  <script>
+    (() => {
+      const source = new URL(location.href);
+      // Directory routes normally receive a trailing slash; normalize it here too.
+      if (source.pathname.endsWith("/windows")) source.pathname += "/";
+      const target = new URL("../", source);
+      target.searchParams.set("platform", "windows");
+      const lang = source.searchParams.get("lang");
+      if (["ru", "en", "zh-Hans"].includes(lang)) target.searchParams.set("lang", lang);
+      for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id", "utm_source_platform", "utm_creative_format", "utm_marketing_tactic"]) {
+        const value = source.searchParams.get(key);
+        if (value && value.length <= 256 && !/[\u0000-\u001f\u007f]/.test(value)) target.searchParams.set(key, value);
+      }
+      location.replace(target.href);
+    })();
+  </script>
+  <noscript><meta http-equiv="refresh" content="0; url=../?platform=windows"></noscript>
+</head>
+<body><p><a href="../?platform=windows">Open the Windows preview</a></p></body>
+</html>

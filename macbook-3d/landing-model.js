@@ -3,11 +3,14 @@
   const stage = document.getElementById("device-stage");
   const viewer = document.getElementById("viewer");
   const platform = navigator.userAgentData?.platform || navigator.platform;
-  const isApple = /^(Mac|iPhone|iPad|iPod)/i.test(platform);
+  // An explicit preview link selects Windows without spoofing the user's OS.
+  const preview = new URLSearchParams(location.search).getAll("platform");
+  const forceWindows = preview.length === 1 && preview[0] === "windows";
+  const isApple = !forceWindows && /^(Mac|iPhone|iPad|iPod)/i.test(platform);
   // Preserve platform images; use the existing Apple model or the original Windows ThinkPad.
   img.src = isApple ? "mac.webp" : "pc.webp";
   const isIPad = /iPad/i.test(navigator.userAgent) || (/Mac/i.test(platform) && navigator.maxTouchPoints > 1);
-  const isWindows = /^Win/i.test(platform) && !/Windows Phone/i.test(navigator.userAgent);
+  const isWindows = forceWindows || (/^Win/i.test(platform) && !/Windows Phone/i.test(navigator.userAgent));
   if (!isWindows && (!/^(Mac|iPhone)/i.test(platform) || isIPad)) return;
   const family = isWindows ? "model-windows" : "model-apple";
   // Reserve Windows model height before first paint, not when the lid opens.
