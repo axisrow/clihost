@@ -102,9 +102,8 @@ settings are not overwritten. `settings.local.json` is a separate Claude Code
 file and is never touched by this bootstrap.
 
 The template contains only non-secret Claude Code env settings:
-`ANTHROPIC_BASE_URL=https://api.z.ai/api/coding/paas/v4`,
-Sonnet/Opus `glm-5.2[1m]`, Haiku `glm-4.7`, and the long timeout/context
-window settings. It does **not** contain a token.
+`ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic`,
+with `glm-5.3-flash` for Sonnet, Opus, Haiku and subagents. It does **not** contain a token.
 
 For native `claude`, pass the z.ai Coding Plan token at runtime:
 

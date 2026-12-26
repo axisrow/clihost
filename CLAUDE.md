@@ -137,19 +137,18 @@ hapi Client → HTTP API (HAPI_PORT) → hapi runner
 
 **`bin/` helper scripts:**
 - `tmux-wrapper.sh` — wraps each ttyd's shell in a tmux session `ttyd-{id}` (and, when `TTYD_SANDBOX=true`, inside the bwrap jail). ttyd is launched against this script by `manager.py`.
-- `glm` — compatibility wrapper that runs `claude` against the z.ai GLM Coding Plan endpoint (`https://api.z.ai/api/coding/paas/v4`) with Sonnet/Opus mapped to `glm-5.2[1m]` and Haiku mapped to `glm-4.7`. Requires `ZAI_TOKEN`. Native `claude` no longer needs this wrapper when `ANTHROPIC_AUTH_TOKEN` is present.
+- `glm` — compatibility wrapper that runs `claude` against the z.ai GLM Coding Plan endpoint (`https://api.z.ai/api/anthropic`) with the same model defaults as the native template below. Requires `ZAI_TOKEN`. Native `claude` no longer needs this wrapper when `ANTHROPIC_AUTH_TOKEN` is present.
 
 ### Native Claude Code z.ai GLM configuration (issue #60)
 
 Claude Code is preconfigured for z.ai GLM Coding Plan through a template at `config/claude-settings.json`, copied into the image at `/etc/skel/.claude/settings.json`. At container startup, `entrypoint.sh` copies that file to `/home/hapi/.claude/settings.json` only when the user's file is missing. Existing `settings.json` is not overwritten, and `settings.local.json` is a separate Claude Code file and must not be touched by this bootstrap.
 
 The settings template contains only non-secret values:
-- `ANTHROPIC_BASE_URL=https://api.z.ai/api/coding/paas/v4`
-- `ANTHROPIC_DEFAULT_SONNET_MODEL=glm-5.2[1m]`
-- `ANTHROPIC_DEFAULT_OPUS_MODEL=glm-5.2[1m]`
-- `ANTHROPIC_DEFAULT_HAIKU_MODEL=glm-4.7`
-- `API_TIMEOUT_MS=3000000`
-- `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000`
+- `ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic`
+- `ANTHROPIC_DEFAULT_SONNET_MODEL=glm-5.3-flash`
+- `ANTHROPIC_DEFAULT_OPUS_MODEL=glm-5.3-flash`
+- `ANTHROPIC_DEFAULT_HAIKU_MODEL=glm-5.3-flash`
+- `CLAUDE_CODE_SUBAGENT_MODEL=glm-5.3-flash`
 
 Tokens are runtime-only. Use `ANTHROPIC_AUTH_TOKEN` for ordinary `claude`; keep `ZAI_TOKEN` only for the compatibility `bin/glm` wrapper. Do not put `ANTHROPIC_*` or `ZAI_TOKEN` literals in `Dockerfile` or `entrypoint.sh`: `TestClaudeAuthRootCause69` deliberately guards against shell-level GLM env leakage that could affect normal Claude Code auth.
 
