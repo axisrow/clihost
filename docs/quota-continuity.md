@@ -143,3 +143,52 @@ Initialize stdio with MCP 2025-06-18 and inspect structuredContent and text.
 
 This exercised the bridge in a Swift container with synthetic input. No real
 CodexBar login, provider, inference, CLIHost deployment or Mac was involved.
+
+## Offline quota and admission preview
+
+From the checkout, use Python 3.11+ with the synthetic Claude sample above.
+
+```sh
+python3 bin/quota_dry_run.py < tests/acceptance/fixtures/quota-paced.json
+```
+
+Expect `eligible`, 65% remaining, reset at 14:00 UTC and native
+`willLastToReset: true`. This standalone tool reads one JSON document from
+stdin and emits one JSON result. It has no live adapters, image install step,
+queue, polling, reservations, credential access or execution path. Anyone can
+supply the simulated approvals. **Never use this output as authorization.**
+
+The [fixture](../tests/acceptance/fixtures/quota-paced.json) wraps the bridge's
+structuredContent in synthetic context for one candidate already chosen by AO.
+
+* `grant.scope` and `sampleScope` stand for the same externally verified binding
+  of tenant, workspace, worker, provider, profile and auth generation. Equality
+  alone cannot establish that binding. The preview accepts codex (oauth or
+  codex-cli) and claude (oauth or cli) with the exact configured label.
+* `authorized` simulates prior checks of identity, policy, harness availability
+  and cost approval. `backendAllowed` represents the edition's own capacity and
+  safety decision. Only literal true passes each check. Set either false to
+  reproduce a denial without returning usage. For `automatic`, also require
+  `sourceExhaustionConfirmed: true` from the simulated source event. A pace
+  estimate or bare 429 cannot set this flag.
+* `now` fixes the clock. `maxAgeSeconds` is inclusive. Configure every required
+  window by lane and duration in minutes (primary, secondary or tertiary).
+  Supply timezone-aware timestamps with at most microsecond precision. The
+  preview requires explicit usageKnown true, valid percentages, matching
+  durations and future resets. Unconfigured windows are outside the calculation.
+  Use only fixtures whose complete policy fits these lanes.
+* Optional `retryAfterUntil` is the candidate's absolute cooldown deadline.
+  With 100% used on any required lane or a pending cooldown, expect `wait`
+  until the latest blocking deadline. `recheckAt` requires a new reading.
+  AO owns the earliest recheck across candidates. This preview cannot switch
+  providers or infer exhaustion of the whole queue.
+* Otherwise `manual` leaves selection to the operator. For `paced`, change
+  willLastToReset to false to get `defer`. Missing or non-boolean forecasts
+  yield `unknown` in paced mode. No prediction is synthesized. A passing
+  automatic or paced check yields `eligible` for this candidate only.
+  Read the decision field. Exit 1 means unknown, exit 0 includes explicit
+  denials, waits and deferrals.
+
+Run `python -m pytest -q tests/unit/test_quota_dry_run.py` for the synthetic
+cases, including cross-scope denial, malformed readings, multiple windows,
+cooldown precedence, missing forecasts and redaction.
