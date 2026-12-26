@@ -28,7 +28,18 @@
   const action = hero.querySelector('.actions');
   const setCopyBottom = () => { const t=hero.getBoundingClientRect().top, b=action.getBoundingClientRect().bottom; viewer.style.setProperty('--copy-bottom',`${Math.max(0,b-t+28)}px`); };
   new ResizeObserver(setCopyBottom).observe(hero);new ResizeObserver(setCopyBottom).observe(action);setCopyBottom();
-  const inside = e => {const r=img.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;};
+  const inside = e => {
+    // The fixed Windows chassis can sit below its original image placeholder.
+    // Use the rendered model bounds so the visible laptop remains clickable.
+    if(isWindows && canvas.dataset.fitBoundsXY) {
+      const [left,top,right,bottom,width,height] = JSON.parse(canvas.dataset.fitBoundsXY);
+      const r=canvas.getBoundingClientRect();
+      const x=(e.clientX-r.left)*width/r.width, y=(e.clientY-r.top)*height/r.height;
+      return x>=left&&x<=right&&y>=top&&y<=bottom;
+    }
+    const r=img.getBoundingClientRect();
+    return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+  };
   canvas.addEventListener('wheel',e=>e.stopImmediatePropagation(),{capture:true,passive:true});
   function syncLabel() { lid.querySelector("span").textContent = label();canvas.setAttribute("aria-label", deviceName + " 3D: " + label()); }
   const obs = new MutationObserver(syncLabel);
