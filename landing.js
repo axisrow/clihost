@@ -166,7 +166,19 @@ for (const button of options) {
     for (const choice of options) {
       const id = choice.getAttribute("aria-controls");
       choice.setAttribute("aria-pressed", String(choice === button));
-      document.getElementById(id).hidden = choice !== button;
+      const scene = document.getElementById(id);
+      scene.hidden = choice !== button;
+      if (!scene.hidden) {
+        const image = scene.querySelector("img[data-src]");
+        if (image) {
+          // Keep the embedded thumbnail if a tab is opened offline.
+          const full = new Image();
+          full.src = image.dataset.src;
+          delete image.dataset.src;
+          full.decode().then(() => { image.src = full.src; })
+            .catch(() => { image.dataset.src = full.src; });
+        }
+      }
       document.getElementById(id + "-output").hidden = choice !== button;
     }
   });

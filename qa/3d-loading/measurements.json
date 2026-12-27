@@ -1,0 +1,2603 @@
+{
+  "baseline": "50d5a8ea662e6e7a54599d125a3a6f8906b2f19f",
+  "test": {
+    "browser": "Cloud Chromium 156.0.8078.79 on Linux, Playwright 1.62.1",
+    "networkKbit": 400,
+    "latencyMs": 150,
+    "dpr": 1,
+    "cache": "cold / disabled",
+    "route": "/clihost/?lang=ru",
+    "gzipLevel": 6,
+    "initialWindowMs": 5000,
+    "gl": "SwiftShader with WEBGL_debug_renderer_info hidden only for the portrait canvas in WebGL runs",
+    "software": "Unmodified SwiftShader detection"
+  },
+  "quality": [
+    {
+      "view": "phone-0.png",
+      "pixels": 739626,
+      "psnr": 42.71,
+      "ssim": 0.983961,
+      "meanAbs": 1.1067
+    },
+    {
+      "view": "phone-0.5.png",
+      "pixels": 720416,
+      "psnr": 42.506,
+      "ssim": 0.982373,
+      "meanAbs": 1.1703
+    },
+    {
+      "view": "phone-1.png",
+      "pixels": 715190,
+      "psnr": 42.163,
+      "ssim": 0.980822,
+      "meanAbs": 1.2341
+    },
+    {
+      "view": "desktop-0.png",
+      "pixels": 551850,
+      "psnr": 45.702,
+      "ssim": 0.992855,
+      "meanAbs": 0.7251
+    },
+    {
+      "view": "desktop-0.5.png",
+      "pixels": 512873,
+      "psnr": 45.003,
+      "ssim": 0.99165,
+      "meanAbs": 0.8104
+    },
+    {
+      "view": "desktop-1.png",
+      "pixels": 468812,
+      "psnr": 44.558,
+      "ssim": 0.99025,
+      "meanAbs": 0.8694
+    }
+  ],
+  "geometry": [
+    {
+      "name": "model",
+      "meshes": 27,
+      "orientedTriangles": 382160,
+      "attributesAndTopologyIdentical": true
+    },
+    {
+      "name": "touch",
+      "meshes": 27,
+      "orientedTriangles": 69872,
+      "attributesAndTopologyIdentical": true
+    }
+  ],
+  "platforms": [
+    {
+      "kind": "phone",
+      "model": "apple",
+      "apple": true,
+      "lang": "ru",
+      "route": "?lang=ru",
+      "overflow": false,
+      "checked": [
+        "flight",
+        "ride",
+        "shop",
+        "cafe",
+        "desk"
+      ],
+      "pre": [
+        "",
+        "style.css",
+        "macbook-3d/landing-model.css",
+        "desk-pilot.css",
+        "portrait-3d/backdrop.css",
+        "macbook-3d/landing-model.js",
+        "portrait-3d/app/main.js",
+        "mark.svg",
+        "landing.js",
+        "desk-pilot.js",
+        "portrait-3d/views/narrow.webp",
+        "mark.svg"
+      ],
+      "photos": [
+        "scenes/flight.webp",
+        "scenes/ride.webp",
+        "scenes/shop.webp",
+        "scenes/cafe.webp"
+      ],
+      "errors": []
+    },
+    {
+      "kind": "tablet",
+      "model": null,
+      "apple": true,
+      "lang": "zh-Hans",
+      "route": "?lang=zh-Hans",
+      "overflow": false,
+      "checked": [
+        "flight",
+        "ride",
+        "shop",
+        "cafe",
+        "desk"
+      ],
+      "pre": [
+        "",
+        "style.css",
+        "macbook-3d/landing-model.css",
+        "desk-pilot.css",
+        "portrait-3d/backdrop.css",
+        "macbook-3d/landing-model.js",
+        "portrait-3d/app/main.js",
+        "mark.svg",
+        "landing.js",
+        "desk-pilot.js",
+        "portrait-3d/views/front.webp",
+        "mark.svg"
+      ],
+      "photos": [
+        "scenes/flight.webp",
+        "scenes/ride.webp",
+        "scenes/shop.webp",
+        "scenes/cafe.webp"
+      ],
+      "errors": []
+    },
+    {
+      "kind": "desktop",
+      "model": "windows",
+      "apple": false,
+      "lang": "en",
+      "route": "?lang=en",
+      "overflow": false,
+      "checked": [
+        "flight",
+        "ride",
+        "shop",
+        "cafe",
+        "desk"
+      ],
+      "pre": [
+        "",
+        "style.css",
+        "macbook-3d/landing-model.css",
+        "desk-pilot.css",
+        "portrait-3d/backdrop.css",
+        "macbook-3d/landing-model.js",
+        "portrait-3d/app/main.js",
+        "mark.svg",
+        "landing.js",
+        "desk-pilot.js",
+        "mark.svg"
+      ],
+      "photos": [
+        "scenes/flight.webp",
+        "scenes/ride.webp",
+        "scenes/shop.webp",
+        "scenes/cafe.webp"
+      ],
+      "errors": []
+    },
+    {
+      "kind": "mac",
+      "model": "apple",
+      "apple": true,
+      "lang": "ru",
+      "route": "?lang=ru",
+      "overflow": false,
+      "checked": [
+        "flight",
+        "ride",
+        "shop",
+        "cafe",
+        "desk"
+      ],
+      "pre": [
+        "",
+        "style.css",
+        "macbook-3d/landing-model.css",
+        "desk-pilot.css",
+        "portrait-3d/backdrop.css",
+        "macbook-3d/landing-model.js",
+        "portrait-3d/app/main.js",
+        "mark.svg",
+        "landing.js",
+        "desk-pilot.js",
+        "portrait-3d/views/front.webp",
+        "mark.svg"
+      ],
+      "photos": [
+        "scenes/flight.webp",
+        "scenes/ride.webp",
+        "scenes/shop.webp",
+        "scenes/cafe.webp"
+      ],
+      "errors": []
+    },
+    {
+      "kind": "linux",
+      "model": null,
+      "apple": false,
+      "lang": "ru",
+      "route": "?lang=ru",
+      "overflow": false,
+      "checked": [
+        "flight",
+        "ride",
+        "shop",
+        "cafe",
+        "desk"
+      ],
+      "pre": [
+        "",
+        "style.css",
+        "macbook-3d/landing-model.css",
+        "desk-pilot.css",
+        "portrait-3d/backdrop.css",
+        "macbook-3d/landing-model.js",
+        "portrait-3d/app/main.js",
+        "mark.svg",
+        "landing.js",
+        "desk-pilot.js",
+        "portrait-3d/views/front.webp",
+        "mark.svg"
+      ],
+      "photos": [
+        "scenes/flight.webp",
+        "scenes/ride.webp",
+        "scenes/shop.webp",
+        "scenes/cafe.webp"
+      ],
+      "errors": []
+    },
+    {
+      "kind": "iphoneWin",
+      "model": "windows",
+      "apple": false,
+      "lang": "ru",
+      "route": "?platform=windows&lang=ru",
+      "overflow": false,
+      "checked": [
+        "flight",
+        "ride",
+        "shop",
+        "cafe",
+        "desk"
+      ],
+      "pre": [
+        "windows/",
+        "",
+        "style.css",
+        "macbook-3d/landing-model.css",
+        "desk-pilot.css",
+        "portrait-3d/backdrop.css",
+        "macbook-3d/landing-model.js",
+        "portrait-3d/app/main.js",
+        "mark.svg",
+        "landing.js",
+        "desk-pilot.js",
+        "portrait-3d/views/narrow.webp",
+        "mark.svg"
+      ],
+      "photos": [
+        "scenes/flight.webp",
+        "scenes/ride.webp",
+        "scenes/shop.webp",
+        "scenes/cafe.webp"
+      ],
+      "errors": []
+    },
+    {
+      "kind": "small",
+      "model": "apple",
+      "apple": true,
+      "lang": "en",
+      "route": "?platform=windows&platform=windows&lang=en",
+      "overflow": false,
+      "checked": [
+        "flight",
+        "ride",
+        "shop",
+        "cafe",
+        "desk"
+      ],
+      "pre": [
+        "",
+        "style.css",
+        "macbook-3d/landing-model.css",
+        "desk-pilot.css",
+        "portrait-3d/backdrop.css",
+        "macbook-3d/landing-model.js",
+        "portrait-3d/app/main.js",
+        "mark.svg",
+        "landing.js",
+        "desk-pilot.js",
+        "portrait-3d/views/narrow.webp",
+        "mark.svg"
+      ],
+      "photos": [
+        "scenes/flight.webp",
+        "scenes/ride.webp",
+        "scenes/shop.webp",
+        "scenes/cafe.webp"
+      ],
+      "errors": []
+    }
+  ],
+  "phone": {
+    "boxesBeforeAndAfter": {
+      "header": [
+        0,
+        0,
+        390,
+        61
+      ],
+      "nav": [
+        17.547,
+        0,
+        354.891,
+        60
+      ],
+      ".brand": [
+        17.547,
+        10.75,
+        116.297,
+        38.5
+      ],
+      ".nav-link": [
+        212.375,
+        8,
+        22,
+        44
+      ],
+      ".locale": [
+        336.188,
+        8,
+        36.25,
+        44
+      ],
+      ".hero": [
+        0,
+        61,
+        390,
+        636.844
+      ],
+      "#headline": [
+        0,
+        120.078,
+        390,
+        79.344
+      ],
+      ".hero p": [
+        19.5,
+        221.422,
+        351,
+        79.688
+      ],
+      ".actions": [
+        0,
+        325.109,
+        390,
+        128.703
+      ],
+      ".primary": [
+        20,
+        325.109,
+        350,
+        50
+      ],
+      ".trial-label": [
+        20,
+        379.781,
+        350,
+        14.031
+      ],
+      ".self": [
+        20,
+        403.813,
+        350,
+        50
+      ],
+      "#device": [
+        0,
+        479.125,
+        390,
+        170.719
+      ],
+      "#viewer": [
+        0,
+        61,
+        390,
+        636.844
+      ],
+      "#scene": [
+        0,
+        61,
+        390,
+        636.844
+      ],
+      ".session": [
+        0,
+        697.844,
+        390,
+        1214.813
+      ],
+      ".stories": [
+        23.406,
+        697.844,
+        343.188,
+        1214.813
+      ],
+      ".choices": [
+        23.406,
+        729.844,
+        343.188,
+        45.063
+      ],
+      ".story": [
+        23.406,
+        802.906,
+        343.188,
+        1053.75
+      ],
+      "#desk img": [
+        23.406,
+        802.906,
+        343.188,
+        257.391
+      ],
+      "#desk>div": [
+        23.406,
+        1107.094,
+        343.188,
+        183.563
+      ],
+      "#desk h2": [
+        23.406,
+        1107.094,
+        343.188,
+        70.375
+      ],
+      "#desk p": [
+        23.406,
+        1191.469,
+        343.188,
+        99.188
+      ],
+      ".terminal": [
+        23.406,
+        1312.656,
+        343.188,
+        544
+      ],
+      "#desk-output": [
+        24.406,
+        1313.656,
+        341.188,
+        361.625
+      ],
+      ".security": [
+        23.406,
+        1912.656,
+        343.188,
+        688.516
+      ],
+      "#cloud": [
+        23.406,
+        2312.203,
+        343.188,
+        235.969
+      ],
+      "#waitlist": [
+        23.406,
+        2480.578,
+        229.453,
+        24.797
+      ],
+      "#selfhost": [
+        23.406,
+        2653.172,
+        343.188,
+        70.375
+      ],
+      ".build": [
+        23.406,
+        2995.922,
+        343.188,
+        141.75
+      ],
+      "footer": [
+        23.406,
+        3255.266,
+        343.188,
+        86.688
+      ],
+      "page": [
+        0,
+        0,
+        390,
+        3342
+      ]
+    },
+    "maxLayoutDeltaCssPixels": 0,
+    "base": {
+      "until5s": {
+        "requestCount": 19,
+        "encodedPayloadBytes": 1375318
+      },
+      "throughFirstWebGLFrame": {
+        "requestCount": 25,
+        "encodedPayloadBytes": 9512173
+      },
+      "eventsMs": {
+        "dom": 1460,
+        "deviceStatic": 5342,
+        "deviceFull": 5342,
+        "scrolled": 10001,
+        "visibleDesk": 13075,
+        "afterScroll": 13075,
+        "deskStatic": 13075,
+        "nativePhoto": 13075,
+        "deviceLive": 20844,
+        "load": 28341,
+        "plateStatic": 28839,
+        "plateFull": 28839,
+        "frame": 73787,
+        "portraitLive": 196175
+      },
+      "requestsThroughFirstWebGLFrame": [
+        {
+          "name": "",
+          "t": 0,
+          "end": 252,
+          "payload": 5773,
+          "code": 200
+        },
+        {
+          "name": "style.css",
+          "t": 401,
+          "end": 672,
+          "payload": 3182,
+          "code": 200
+        },
+        {
+          "name": "macbook-3d/landing-model.css",
+          "t": 442,
+          "end": 707,
+          "payload": 987,
+          "code": 200
+        },
+        {
+          "name": "desk-pilot.css",
+          "t": 442,
+          "end": 851,
+          "payload": 1369,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/backdrop.css",
+          "t": 442,
+          "end": 768,
+          "payload": 976,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/backdrop.js",
+          "t": 446,
+          "end": 792,
+          "payload": 43,
+          "code": 200
+        },
+        {
+          "name": "mark.svg",
+          "t": 446,
+          "end": 1079,
+          "payload": 407,
+          "code": 200
+        },
+        {
+          "name": "mac.webp",
+          "t": 446,
+          "end": 5322,
+          "payload": 46206,
+          "code": 200
+        },
+        {
+          "name": "macbook-3d/landing-model.js",
+          "t": 447,
+          "end": 1003,
+          "payload": 1810,
+          "code": 200
+        },
+        {
+          "name": "landing.js",
+          "t": 447,
+          "end": 1272,
+          "payload": 4509,
+          "code": 200
+        },
+        {
+          "name": "desk-pilot.js",
+          "t": 482,
+          "end": 1032,
+          "payload": 656,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/app/main.js",
+          "t": 837,
+          "end": 1333,
+          "payload": 3966,
+          "code": 200
+        },
+        {
+          "name": "macbook-3d/model.js",
+          "t": 1171,
+          "end": 19272,
+          "payload": 157970,
+          "code": 200
+        },
+        {
+          "name": "scenes/desk.webp",
+          "t": 1339,
+          "end": 13062,
+          "payload": 96406,
+          "code": 200
+        },
+        {
+          "name": "scenes/flight.webp",
+          "t": 1339,
+          "end": 17382,
+          "payload": 132602,
+          "code": 200
+        },
+        {
+          "name": "scenes/ride.webp",
+          "t": 1339,
+          "end": 18193,
+          "payload": 139328,
+          "code": 200
+        },
+        {
+          "name": "scenes/shop.webp",
+          "t": 1339,
+          "end": 20023,
+          "payload": 167636,
+          "code": 200
+        },
+        {
+          "name": "scenes/cafe.webp",
+          "t": 1339,
+          "end": 19782,
+          "payload": 128392,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/views/front.webp",
+          "t": 1455,
+          "end": 28332,
+          "payload": 483100,
+          "code": 200
+        },
+        {
+          "name": "mark.svg",
+          "t": 28342,
+          "end": 28512,
+          "payload": 407,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/views/key.bin",
+          "t": 28833,
+          "end": 73543,
+          "payload": 1024076,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/app/viewer-BotN1gVW.js",
+          "t": 28834,
+          "end": 37815,
+          "payload": 220576,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/source-scene/model.glb",
+          "t": 37908,
+          "end": 192195,
+          "payload": 6699098,
+          "code": 200,
+          "failed": "net::ERR_ABORTED"
+        },
+        {
+          "name": "portrait-3d/source-scene/motion.bin",
+          "t": 37908,
+          "end": 48852,
+          "payload": 171956,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/source-scene/ground.png",
+          "t": 37910,
+          "end": 39767,
+          "payload": 20742,
+          "code": 200
+        }
+      ],
+      "earlyScroll": [
+        [
+          "dom",
+          1600
+        ],
+        [
+          "scrolled",
+          3500
+        ],
+        [
+          "deviceStatic",
+          4458
+        ],
+        [
+          "deviceFull",
+          4458
+        ]
+      ],
+      "earlyScreenshotMs": 5015,
+      "softwareFrameMs": 49268,
+      "softwareImages": [
+        {
+          "name": "portrait-3d/views/front.webp",
+          "t": 1181,
+          "body": 483100,
+          "code": 200,
+          "header": 178,
+          "payload": 483100,
+          "mime": "image/webp",
+          "end": 28160,
+          "wire": 483278
+        },
+        {
+          "name": "portrait-3d/views/key.bin",
+          "t": 28449,
+          "body": 1024076,
+          "code": 200,
+          "header": 217,
+          "payload": 1024076,
+          "mime": "application/octet-stream",
+          "end": 49071,
+          "wire": 1024293
+        },
+        {
+          "name": "portrait-3d/views/orbit.bin",
+          "t": 49162,
+          "body": 48879,
+          "code": 200,
+          "header": 217,
+          "payload": 5051117,
+          "mime": "application/octet-stream"
+        }
+      ],
+      "blocked": {
+        "final": {
+          "now": 17517,
+          "onLine": true,
+          "desk": false,
+          "still": false,
+          "mode": "static",
+          "laptop": false,
+          "ready": false,
+          "step": "4"
+        },
+        "errors": []
+      },
+      "offline": {
+        "final": {
+          "now": 17510,
+          "onLine": false,
+          "desk": false,
+          "still": false,
+          "mode": "static",
+          "laptop": false,
+          "ready": false,
+          "step": "4"
+        },
+        "errors": [
+          {
+            "path": "mac.webp",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "scenes/desk.webp",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "scenes/flight.webp",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "scenes/ride.webp",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "scenes/shop.webp",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "scenes/cafe.webp",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "portrait-3d/views/front.webp",
+            "error": "net::ERR_INTERNET_DISCONNECTED"
+          },
+          {
+            "path": "mark.svg",
+            "error": "net::ERR_INTERNET_DISCONNECTED"
+          }
+        ]
+      },
+      "drop": {
+        "final": {
+          "now": 36403,
+          "onLine": true,
+          "desk": false,
+          "still": true,
+          "mode": "static",
+          "reason": "assets-unavailable",
+          "laptop": false,
+          "ready": true,
+          "step": "4"
+        },
+        "errors": [
+          {
+            "path": "portrait-3d/views/key.bin",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "portrait-3d/source-scene/model.glb",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "portrait-3d/source-scene/motion.bin",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "portrait-3d/views/orbit.bin",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          }
+        ]
+      },
+      "controls": {
+        "closed": {
+          "angle": 0,
+          "camera": [
+            -57.376142974721624,
+            88.36421960219572,
+            127.43309576763056,
+            23.486652947377504,
+            0,
+            0.65,
+            0
+          ],
+          "expanded": "false",
+          "label": "Открыть крышку",
+          "x": 195,
+          "y": 564.484375
+        },
+        "opened": {
+          "angle": 0.9999708497309795,
+          "camera": [
+            -57.37614297472166,
+            88.36421960219577,
+            127.43309576763063,
+            23.486652947377504,
+            0,
+            0.65,
+            0
+          ],
+          "expanded": "true",
+          "label": "Закрыть крышку",
+          "x": 195,
+          "y": 564.484375
+        },
+        "shut": {
+          "angle": 5.312412731939276e-10,
+          "camera": [
+            -57.37614297472166,
+            88.36421960219577,
+            127.43309576763063,
+            23.486652947377504,
+            0,
+            0.65,
+            0
+          ],
+          "expanded": "false",
+          "label": "Открыть крышку",
+          "x": 195,
+          "y": 564.484375
+        },
+        "rotated": {
+          "angle": 0,
+          "camera": [
+            12.421808400558609,
+            88.36421960219577,
+            139.200985469348,
+            23.486652947377504,
+            0,
+            0.65,
+            0
+          ],
+          "expanded": "false",
+          "label": "Открыть крышку",
+          "x": 195,
+          "y": 564.484375
+        }
+      }
+    },
+    "site": {
+      "until5s": {
+        "requestCount": 13,
+        "encodedPayloadBytes": 261520
+      },
+      "throughFirstWebGLFrame": {
+        "requestCount": 16,
+        "encodedPayloadBytes": 1839439
+      },
+      "eventsMs": {
+        "deviceStatic": 927,
+        "visibleDesk": 1143,
+        "deskStatic": 1143,
+        "dom": 1736,
+        "load": 1738,
+        "plateStatic": 3811,
+        "plateFull": 3811,
+        "deviceLive": 7564,
+        "scrolled": 10001,
+        "afterScroll": 10011,
+        "portraitLive": 41456
+      },
+      "requestsThroughFirstWebGLFrame": [
+        {
+          "name": "",
+          "t": 0,
+          "end": 1334,
+          "payload": 39814,
+          "code": 200
+        },
+        {
+          "name": "style.css",
+          "t": 221,
+          "end": 734,
+          "payload": 3182,
+          "code": 200
+        },
+        {
+          "name": "macbook-3d/landing-model.css",
+          "t": 221,
+          "end": 464,
+          "payload": 987,
+          "code": 200
+        },
+        {
+          "name": "desk-pilot.css",
+          "t": 221,
+          "end": 665,
+          "payload": 1369,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/backdrop.css",
+          "t": 221,
+          "end": 524,
+          "payload": 982,
+          "code": 200
+        },
+        {
+          "name": "macbook-3d/landing-model.js",
+          "t": 221,
+          "end": 883,
+          "payload": 1961,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/app/main.js",
+          "t": 222,
+          "end": 794,
+          "payload": 4274,
+          "code": 200
+        },
+        {
+          "name": "mark.svg",
+          "t": 222,
+          "end": 824,
+          "payload": 407,
+          "code": 200
+        },
+        {
+          "name": "landing.js",
+          "t": 1373,
+          "end": 1663,
+          "payload": 4671,
+          "code": 200
+        },
+        {
+          "name": "desk-pilot.js",
+          "t": 1380,
+          "end": 1573,
+          "payload": 656,
+          "code": 200
+        },
+        {
+          "name": "macbook-3d/model.js",
+          "t": 1711,
+          "end": 5983,
+          "payload": 157970,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/views/narrow.webp",
+          "t": 1736,
+          "end": 3764,
+          "payload": 44840,
+          "code": 200
+        },
+        {
+          "name": "mark.svg",
+          "t": 1742,
+          "end": 1964,
+          "payload": 407,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/app/viewer-BotN1gVW.js",
+          "t": 6274,
+          "end": 10845,
+          "payload": 220351,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/source-scene/touch.glb",
+          "t": 10962,
+          "end": 38294,
+          "payload": 1336826,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/source-scene/ground.png",
+          "t": 10969,
+          "end": 11953,
+          "payload": 20742,
+          "code": 200
+        }
+      ],
+      "earlyScroll": [
+        [
+          "deviceStatic",
+          985
+        ],
+        [
+          "visibleDesk",
+          1188
+        ],
+        [
+          "deskStatic",
+          1188
+        ],
+        [
+          "dom",
+          1812
+        ],
+        [
+          "load",
+          1816
+        ],
+        [
+          "scrolled",
+          3501
+        ],
+        [
+          "afterScroll",
+          3512
+        ],
+        [
+          "plateStatic",
+          3932
+        ],
+        [
+          "plateFull",
+          3932
+        ]
+      ],
+      "earlyScreenshotMs": 5045,
+      "softwareFrameMs": 12836,
+      "softwareImages": [
+        {
+          "name": "portrait-3d/views/narrow.webp",
+          "t": 1836,
+          "body": 44840,
+          "code": 200,
+          "header": 177,
+          "payload": 44840,
+          "mime": "image/webp",
+          "end": 3872,
+          "wire": 45017
+        },
+        {
+          "name": "portrait-3d/views/54.webp",
+          "t": 9999,
+          "body": 114946,
+          "code": 200,
+          "header": 178,
+          "payload": 114946,
+          "mime": "image/webp",
+          "end": 12452,
+          "wire": 115124
+        }
+      ],
+      "blocked": {
+        "final": {
+          "now": 17514,
+          "onLine": true,
+          "desk": true,
+          "still": false,
+          "mode": "frames",
+          "reason": "load-error",
+          "laptop": true,
+          "ready": false,
+          "step": "4"
+        },
+        "errors": []
+      },
+      "offline": {
+        "final": {
+          "now": 17523,
+          "onLine": false,
+          "desk": true,
+          "still": false,
+          "mode": "frames",
+          "reason": "load-error",
+          "laptop": true,
+          "ready": false,
+          "step": "4"
+        },
+        "errors": [
+          {
+            "path": "macbook-3d/model.js",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "portrait-3d/views/narrow.webp",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "portrait-3d/app/viewer-BotN1gVW.js",
+            "error": "net::ERR_INTERNET_DISCONNECTED"
+          },
+          {
+            "path": "portrait-3d/views/narrow.webp",
+            "error": "net::ERR_INTERNET_DISCONNECTED"
+          },
+          {
+            "path": "portrait-3d/views/54.webp",
+            "error": "net::ERR_INTERNET_DISCONNECTED"
+          }
+        ]
+      },
+      "drop": {
+        "final": {
+          "now": 17518,
+          "onLine": true,
+          "desk": false,
+          "still": true,
+          "mode": "frames",
+          "reason": "load-error",
+          "laptop": false,
+          "ready": true,
+          "step": "4"
+        },
+        "errors": [
+          {
+            "path": "portrait-3d/source-scene/touch.glb",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "portrait-3d/views/54.webp",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          }
+        ]
+      },
+      "reduce": {
+        "final": {
+          "now": 17573,
+          "onLine": true,
+          "desk": false,
+          "still": true,
+          "mode": "static",
+          "reason": "reduced-motion",
+          "laptop": true,
+          "ready": false,
+          "step": "4"
+        },
+        "errors": []
+      },
+      "save": {
+        "final": {
+          "now": 17515,
+          "onLine": true,
+          "desk": false,
+          "still": true,
+          "mode": "static",
+          "reason": "save-data",
+          "laptop": true,
+          "ready": false,
+          "step": "4"
+        },
+        "errors": []
+      },
+      "noGL": {
+        "final": {
+          "now": 17515,
+          "onLine": true,
+          "desk": false,
+          "still": true,
+          "mode": "static",
+          "reason": "webgl-unavailable",
+          "laptop": true,
+          "ready": false,
+          "step": "4"
+        },
+        "errors": []
+      },
+      "controls": {
+        "closed": {
+          "angle": 0,
+          "camera": [
+            -57.376142974721624,
+            88.36421960219572,
+            127.43309576763056,
+            23.486652947377504,
+            0,
+            0.65,
+            0
+          ],
+          "expanded": "false",
+          "label": "Открыть крышку",
+          "x": 195,
+          "y": 564.484375
+        },
+        "opened": {
+          "angle": 1,
+          "camera": [
+            -57.37614297472166,
+            88.36421960219577,
+            127.43309576763063,
+            23.486652947377504,
+            0,
+            0.65,
+            0
+          ],
+          "expanded": "true",
+          "label": "Закрыть крышку",
+          "x": 195,
+          "y": 564.484375
+        },
+        "shut": {
+          "angle": 0.00015693306785369288,
+          "camera": [
+            -57.37614297472166,
+            88.36421960219577,
+            127.43309576763063,
+            23.486652947377504,
+            0,
+            0.65,
+            0
+          ],
+          "expanded": "false",
+          "label": "Открыть крышку",
+          "x": 195,
+          "y": 564.484375
+        },
+        "rotated": {
+          "angle": 0,
+          "camera": [
+            12.4114202351129,
+            88.36421960219577,
+            139.2019120821451,
+            23.486652947377504,
+            0,
+            0.65,
+            0
+          ],
+          "expanded": "false",
+          "label": "Открыть крышку",
+          "x": 195,
+          "y": 564.484375
+        },
+        "scenarios": [
+          "flight",
+          "ride",
+          "shop",
+          "cafe",
+          "desk"
+        ],
+        "languages": [
+          {
+            "lang": "en",
+            "lid": "Open lid",
+            "href": "https://clihost.etopro.com/auth/github/waitlist?lang=en",
+            "heading": "Laptop closed.\nAgent running 24/7."
+          },
+          {
+            "lang": "zh-Hans",
+            "lid": "打开屏幕",
+            "href": "https://clihost.etopro.com/auth/github/waitlist?lang=zh-Hans",
+            "heading": "合上电脑，\n智能体 24/7 运行。"
+          },
+          {
+            "lang": "ru",
+            "lid": "Открыть крышку",
+            "href": "https://clihost.etopro.com/auth/github/waitlist?lang=ru",
+            "heading": "Ноутбук закрыт,\nагент работает 24/7"
+          }
+        ]
+      },
+      "contextLoss": {
+        "mode": "frames",
+        "frame": "54",
+        "marks": {
+          "events": [
+            [
+              "visibleDesk",
+              335
+            ],
+            [
+              "deviceStatic",
+              335
+            ],
+            [
+              "deskStatic",
+              335
+            ],
+            [
+              "dom",
+              505
+            ],
+            [
+              "load",
+              507
+            ],
+            [
+              "plateStatic",
+              2190
+            ],
+            [
+              "plateFull",
+              2190
+            ],
+            [
+              "deviceLive",
+              2191
+            ],
+            [
+              "portraitLive",
+              4595
+            ],
+            [
+              "frame",
+              4829
+            ]
+          ],
+          "states": [
+            [
+              335,
+              "////"
+            ],
+            [
+              513,
+              "static////"
+            ],
+            [
+              546,
+              "loading////"
+            ],
+            [
+              1379,
+              "loading///true/"
+            ],
+            [
+              4595,
+              "live///true/"
+            ],
+            [
+              4618,
+              "frames/context-lost//true/"
+            ],
+            [
+              4652,
+              "frames/context-lost/1/true/"
+            ],
+            [
+              4829,
+              "frames/context-lost/1/true/54"
+            ]
+          ],
+          "visibleDesk": 335,
+          "deviceStatic": 335,
+          "deskStatic": 335,
+          "dom": 505,
+          "load": 507,
+          "plateStatic": 2190,
+          "plateFull": 2190,
+          "deviceLive": 2191,
+          "portraitLive": 4595,
+          "frame": 4829
+        }
+      }
+    },
+    "laptopPixels": {
+      "closed": {
+        "equal": true,
+        "meanAbs": 0.0,
+        "psnr": null
+      },
+      "open": {
+        "equal": true,
+        "meanAbs": 0.0,
+        "psnr": null
+      },
+      "drag": {
+        "equal": false,
+        "meanAbs": 0.0012666210532188416,
+        "psnr": 76.12054443359375
+      }
+    }
+  },
+  "desktop": {
+    "boxesBeforeAndAfter": {
+      "header": [
+        0,
+        0,
+        1440,
+        67.953
+      ],
+      "nav": [
+        46.797,
+        0,
+        1346.391,
+        66.953
+      ],
+      ".brand": [
+        46.797,
+        6.391,
+        163.625,
+        54.172
+      ],
+      ".nav-link": [
+        1020.859,
+        11.469,
+        146.297,
+        44
+      ],
+      ".locale": [
+        1346.219,
+        11.469,
+        46.969,
+        44
+      ],
+      ".hero": [
+        0,
+        67.953,
+        1440,
+        1284.797
+      ],
+      "#headline": [
+        0,
+        121.953,
+        1440,
+        78.406
+      ],
+      ".hero p": [
+        0,
+        221.234,
+        1440,
+        78.469
+      ],
+      ".actions": [
+        0,
+        330.656,
+        1440,
+        83.719
+      ],
+      ".primary": [
+        326.547,
+        330.656,
+        371.047,
+        60.578
+      ],
+      ".trial-label": [
+        326.547,
+        397.016,
+        371.047,
+        17.359
+      ],
+      ".self": [
+        711.594,
+        330.656,
+        401.844,
+        59.609
+      ],
+      "#device": [
+        79.203,
+        386.297,
+        1281.594,
+        561.328
+      ],
+      "#viewer": [
+        0,
+        67.953,
+        1440,
+        1284.797
+      ],
+      "#scene": [
+        0,
+        67.953,
+        1440,
+        1284.797
+      ],
+      ".session": [
+        0,
+        1352.75,
+        1440,
+        964.266
+      ],
+      ".stories": [
+        120,
+        1352.75,
+        1200,
+        964.266
+      ],
+      ".choices": [
+        120,
+        1410.344,
+        1200,
+        50.891
+      ],
+      ".story": [
+        120,
+        1504.422,
+        1200,
+        726.203
+      ],
+      "#desk img": [
+        120,
+        1642.516,
+        600,
+        450
+      ],
+      "#desk>div": [
+        792,
+        1504.422,
+        528,
+        208.203
+      ],
+      "#desk h2": [
+        792,
+        1504.422,
+        528,
+        104.531
+      ],
+      "#desk p": [
+        792,
+        1628.953,
+        528,
+        83.672
+      ],
+      ".terminal": [
+        792,
+        1734.625,
+        528,
+        496
+      ],
+      "#desk-output": [
+        793,
+        1735.625,
+        526,
+        426.422
+      ],
+      ".security": [
+        120,
+        2317.016,
+        1200,
+        540.359
+      ],
+      "#cloud": [
+        720,
+        2474.922,
+        600,
+        223.547
+      ],
+      "#waitlist": [
+        720,
+        2627.781,
+        258.141,
+        27.891
+      ],
+      "#selfhost": [
+        120,
+        2958.172,
+        492,
+        104.531
+      ],
+      ".build": [
+        720,
+        3011.719,
+        600,
+        181.969
+      ],
+      "footer": [
+        120,
+        3388.844,
+        1200,
+        89.797
+      ],
+      "page": [
+        0,
+        0,
+        1440,
+        3479
+      ]
+    },
+    "maxLayoutDeltaCssPixels": 0,
+    "base": {
+      "until5s": {
+        "requestCount": 21,
+        "encodedPayloadBytes": 2182006
+      },
+      "throughFirstWebGLFrame": {
+        "requestCount": 27,
+        "encodedPayloadBytes": 10318861
+      },
+      "eventsMs": {
+        "dom": 1787,
+        "scrolled": 10000,
+        "visibleDesk": 13261,
+        "afterScroll": 13261,
+        "deskStatic": 13261,
+        "nativePhoto": 13261,
+        "laptopGap": 13279,
+        "deviceStatic": 14643,
+        "deviceFull": 14643,
+        "load": 38963,
+        "plateStatic": 39692,
+        "plateFull": 39692,
+        "deviceLive": 55963,
+        "frame": 89972,
+        "portraitLive": 213775
+      },
+      "requestsThroughFirstWebGLFrame": [
+        {
+          "name": "",
+          "t": 0,
+          "end": 277,
+          "payload": 5773,
+          "code": 200
+        },
+        {
+          "name": "style.css",
+          "t": 233,
+          "end": 665,
+          "payload": 3182,
+          "code": 200
+        },
+        {
+          "name": "macbook-3d/landing-model.css",
+          "t": 236,
+          "end": 427,
+          "payload": 987,
+          "code": 200
+        },
+        {
+          "name": "desk-pilot.css",
+          "t": 236,
+          "end": 577,
+          "payload": 1369,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/backdrop.css",
+          "t": 238,
+          "end": 488,
+          "payload": 976,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/backdrop.js",
+          "t": 238,
+          "end": 560,
+          "payload": 43,
+          "code": 200
+        },
+        {
+          "name": "mark.svg",
+          "t": 260,
+          "end": 634,
+          "payload": 407,
+          "code": 200
+        },
+        {
+          "name": "mac.webp",
+          "t": 375,
+          "end": 3096,
+          "payload": 46206,
+          "code": 200
+        },
+        {
+          "name": "macbook-3d/landing-model.js",
+          "t": 375,
+          "end": 733,
+          "payload": 1810,
+          "code": 200
+        },
+        {
+          "name": "landing.js",
+          "t": 376,
+          "end": 941,
+          "payload": 4509,
+          "code": 200
+        },
+        {
+          "name": "desk-pilot.js",
+          "t": 376,
+          "end": 816,
+          "payload": 656,
+          "code": 200
+        },
+        {
+          "name": "pc.webp",
+          "t": 1254,
+          "end": 14586,
+          "payload": 113162,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/app/main.js",
+          "t": 1274,
+          "end": 1695,
+          "payload": 3966,
+          "code": 200
+        },
+        {
+          "name": "scenes/desk.webp",
+          "t": 1534,
+          "end": 13207,
+          "payload": 96406,
+          "code": 200
+        },
+        {
+          "name": "scenes/flight.webp",
+          "t": 1534,
+          "end": 17497,
+          "payload": 132602,
+          "code": 200
+        },
+        {
+          "name": "scenes/ride.webp",
+          "t": 1534,
+          "end": 18336,
+          "payload": 139328,
+          "code": 200
+        },
+        {
+          "name": "scenes/shop.webp",
+          "t": 1535,
+          "end": 21067,
+          "payload": 167636,
+          "code": 200
+        },
+        {
+          "name": "scenes/cafe.webp",
+          "t": 1535,
+          "end": 24216,
+          "payload": 128392,
+          "code": 200
+        },
+        {
+          "name": "thinkpad-3d/model.js",
+          "t": 1538,
+          "end": 2347,
+          "payload": 3260,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/views/front.webp",
+          "t": 1736,
+          "end": 38918,
+          "payload": 483100,
+          "code": 200
+        },
+        {
+          "name": "thinkpad-3d/source-model.js",
+          "t": 2349,
+          "end": 53257,
+          "payload": 848236,
+          "code": 200
+        },
+        {
+          "name": "mark.svg",
+          "t": 38945,
+          "end": 39157,
+          "payload": 407,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/views/key.bin",
+          "t": 39634,
+          "end": 88988,
+          "payload": 1024076,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/app/viewer-BotN1gVW.js",
+          "t": 39648,
+          "end": 53106,
+          "payload": 220576,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/source-scene/model.glb",
+          "t": 53212,
+          "end": 207524,
+          "payload": 6699098,
+          "code": 200,
+          "failed": "net::ERR_ABORTED"
+        },
+        {
+          "name": "portrait-3d/source-scene/motion.bin",
+          "t": 53212,
+          "end": 64117,
+          "payload": 171956,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/source-scene/ground.png",
+          "t": 53215,
+          "end": 55026,
+          "payload": 20742,
+          "code": 200
+        }
+      ],
+      "earlyScroll": [
+        [
+          "dom",
+          1058
+        ],
+        [
+          "scrolled",
+          3500
+        ]
+      ],
+      "earlyScreenshotMs": 5026,
+      "softwareFrameMs": 64936,
+      "softwareImages": [
+        {
+          "name": "portrait-3d/views/front.webp",
+          "t": 1633,
+          "body": 483100,
+          "code": 200,
+          "header": 178,
+          "payload": 483100,
+          "mime": "image/webp",
+          "end": 38508,
+          "wire": 483278
+        },
+        {
+          "name": "portrait-3d/views/key.bin",
+          "t": 38947,
+          "body": 1024076,
+          "code": 200,
+          "header": 217,
+          "payload": 1024076,
+          "mime": "application/octet-stream",
+          "end": 64820,
+          "wire": 1024293
+        },
+        {
+          "name": "portrait-3d/views/orbit.bin",
+          "t": 64845,
+          "body": 48879,
+          "code": 200,
+          "header": 217,
+          "payload": 5051117,
+          "mime": "application/octet-stream"
+        }
+      ],
+      "blocked": {
+        "final": {
+          "now": 17523,
+          "onLine": true,
+          "desk": false,
+          "still": false,
+          "mode": "static",
+          "laptop": false,
+          "ready": false,
+          "step": "4"
+        },
+        "errors": []
+      },
+      "offline": {
+        "final": {
+          "now": 17507,
+          "onLine": false,
+          "desk": false,
+          "still": false,
+          "mode": "static",
+          "laptop": false,
+          "ready": false,
+          "step": "4"
+        },
+        "errors": [
+          {
+            "path": "mac.webp",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "pc.webp",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "scenes/desk.webp",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "scenes/flight.webp",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "scenes/ride.webp",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "scenes/shop.webp",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "scenes/cafe.webp",
+            "error": "net::ERR_INTERNET_DISCONNECTED"
+          },
+          {
+            "path": "portrait-3d/views/front.webp",
+            "error": "net::ERR_INTERNET_DISCONNECTED"
+          },
+          {
+            "path": "mark.svg",
+            "error": "net::ERR_INTERNET_DISCONNECTED"
+          }
+        ]
+      },
+      "drop": {
+        "final": {
+          "now": 56261,
+          "onLine": true,
+          "desk": false,
+          "still": true,
+          "mode": "static",
+          "reason": "assets-unavailable",
+          "laptop": false,
+          "ready": true,
+          "step": "4"
+        },
+        "errors": [
+          {
+            "path": "portrait-3d/views/key.bin",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "portrait-3d/source-scene/model.glb",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "portrait-3d/source-scene/motion.bin",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "portrait-3d/views/orbit.bin",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          }
+        ]
+      },
+      "controls": {
+        "closed": {
+          "angle": 0,
+          "camera": [
+            -624.3405635995958,
+            844.8248054710187,
+            1819.9210863266464,
+            10.648340845083874,
+            0,
+            8.35,
+            0
+          ],
+          "projection": "[0,0.369978730869706]",
+          "expanded": "false",
+          "label": "Открыть крышку",
+          "x": 733.5104130010853,
+          "y": 509.3092632445688,
+          "fit": true
+        },
+        "opened": {
+          "angle": 1,
+          "camera": [
+            -624.3405635995958,
+            844.8248054710187,
+            1819.9210863266464,
+            10.648340845083874,
+            0,
+            8.35,
+            0
+          ],
+          "projection": "[0,0.369978730869706]",
+          "expanded": "true",
+          "label": "Закрыть крышку",
+          "x": 693.1433803265891,
+          "y": 180.43825286144352,
+          "fit": true
+        },
+        "shut": {
+          "angle": 0,
+          "camera": [
+            -624.3405635995958,
+            844.8248054710187,
+            1819.9210863266464,
+            10.648340845083874,
+            0,
+            8.35,
+            0
+          ],
+          "projection": "[0,0.369978730869706]",
+          "expanded": "false",
+          "label": "Открыть крышку",
+          "x": 733.5104130010853,
+          "y": 509.3092632445688,
+          "fit": true
+        },
+        "rotated": {
+          "angle": 0,
+          "camera": [
+            494.53130362238323,
+            844.8248054710187,
+            1859.3957861492986,
+            10.648340845083874,
+            0,
+            8.35,
+            0
+          ],
+          "projection": "[0,0.36003763218754403]",
+          "expanded": "false",
+          "label": "Открыть крышку",
+          "x": 703.4351606859934,
+          "y": 501.40386586120144,
+          "fit": true
+        }
+      }
+    },
+    "site": {
+      "until5s": {
+        "requestCount": 13,
+        "encodedPayloadBytes": 436275
+      },
+      "throughFirstWebGLFrame": {
+        "requestCount": 17,
+        "encodedPayloadBytes": 4176672
+      },
+      "eventsMs": {
+        "deviceStatic": 940,
+        "deskStatic": 1150,
+        "dom": 1868,
+        "load": 1868,
+        "scrolled": 12608,
+        "visibleDesk": 12609,
+        "afterScroll": 12609,
+        "deviceLive": 12609,
+        "plateStatic": 18182,
+        "plateFull": 18182,
+        "portraitLive": 96408
+      },
+      "requestsThroughFirstWebGLFrame": [
+        {
+          "name": "",
+          "t": 0,
+          "end": 1334,
+          "payload": 39814,
+          "code": 200
+        },
+        {
+          "name": "style.css",
+          "t": 205,
+          "end": 701,
+          "payload": 3182,
+          "code": 200
+        },
+        {
+          "name": "macbook-3d/landing-model.css",
+          "t": 205,
+          "end": 434,
+          "payload": 987,
+          "code": 200
+        },
+        {
+          "name": "desk-pilot.css",
+          "t": 210,
+          "end": 611,
+          "payload": 1369,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/backdrop.css",
+          "t": 210,
+          "end": 492,
+          "payload": 982,
+          "code": 200
+        },
+        {
+          "name": "macbook-3d/landing-model.js",
+          "t": 210,
+          "end": 854,
+          "payload": 1961,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/app/main.js",
+          "t": 213,
+          "end": 824,
+          "payload": 4274,
+          "code": 200
+        },
+        {
+          "name": "mark.svg",
+          "t": 227,
+          "end": 763,
+          "payload": 407,
+          "code": 200
+        },
+        {
+          "name": "landing.js",
+          "t": 1416,
+          "end": 1720,
+          "payload": 4671,
+          "code": 200
+        },
+        {
+          "name": "desk-pilot.js",
+          "t": 1424,
+          "end": 1632,
+          "payload": 656,
+          "code": 200
+        },
+        {
+          "name": "thinkpad-3d/model.js",
+          "t": 1839,
+          "end": 2111,
+          "payload": 3360,
+          "code": 200
+        },
+        {
+          "name": "mark.svg",
+          "t": 1879,
+          "end": 2082,
+          "payload": 407,
+          "code": 200
+        },
+        {
+          "name": "thinkpad-3d/source-model.js",
+          "t": 2113,
+          "end": 9761,
+          "payload": 374205,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/views/front.webp",
+          "t": 13351,
+          "end": 18101,
+          "payload": 115260,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/app/viewer-BotN1gVW.js",
+          "t": 13376,
+          "end": 20261,
+          "payload": 220351,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/source-scene/model.glb",
+          "t": 20359,
+          "end": 88661,
+          "payload": 3384044,
+          "code": 200
+        },
+        {
+          "name": "portrait-3d/source-scene/ground.png",
+          "t": 20361,
+          "end": 21341,
+          "payload": 20742,
+          "code": 200
+        }
+      ],
+      "earlyScroll": [
+        [
+          "deviceStatic",
+          1233
+        ],
+        [
+          "deskStatic",
+          1233
+        ],
+        [
+          "dom",
+          1819
+        ],
+        [
+          "load",
+          1830
+        ],
+        [
+          "scrolled",
+          3500
+        ],
+        [
+          "visibleDesk",
+          3507
+        ],
+        [
+          "afterScroll",
+          3507
+        ]
+      ],
+      "earlyScreenshotMs": 5021,
+      "softwareFrameMs": 15748,
+      "softwareImages": [
+        {
+          "name": "portrait-3d/views/front.webp",
+          "t": 10925,
+          "body": 115260,
+          "code": 200,
+          "header": 178,
+          "payload": 115260,
+          "mime": "image/webp",
+          "end": 14627,
+          "wire": 115438
+        },
+        {
+          "name": "portrait-3d/views/39.webp",
+          "t": 11938,
+          "body": 111820,
+          "code": 200,
+          "header": 178,
+          "payload": 111820,
+          "mime": "image/webp",
+          "end": 15619,
+          "wire": 111998
+        }
+      ],
+      "blocked": {
+        "final": {
+          "now": 17509,
+          "onLine": true,
+          "desk": true,
+          "still": false,
+          "mode": "frames",
+          "reason": "load-error",
+          "laptop": true,
+          "ready": false,
+          "step": "4"
+        },
+        "errors": []
+      },
+      "offline": {
+        "final": {
+          "now": 17522,
+          "onLine": false,
+          "desk": true,
+          "still": false,
+          "mode": "frames",
+          "reason": "load-error",
+          "laptop": true,
+          "ready": false,
+          "step": "4"
+        },
+        "errors": [
+          {
+            "path": "thinkpad-3d/source-model.js",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "portrait-3d/views/front.webp",
+            "error": "net::ERR_INTERNET_DISCONNECTED"
+          },
+          {
+            "path": "portrait-3d/app/viewer-BotN1gVW.js",
+            "error": "net::ERR_INTERNET_DISCONNECTED"
+          },
+          {
+            "path": "portrait-3d/views/39.webp",
+            "error": "net::ERR_INTERNET_DISCONNECTED"
+          }
+        ]
+      },
+      "drop": {
+        "final": {
+          "now": 19813,
+          "onLine": true,
+          "desk": false,
+          "still": true,
+          "mode": "frames",
+          "reason": "load-error",
+          "laptop": false,
+          "ready": true,
+          "step": "4"
+        },
+        "errors": [
+          {
+            "path": "portrait-3d/source-scene/model.glb",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          },
+          {
+            "path": "portrait-3d/views/39.webp",
+            "error": "net::ERR_CONTENT_LENGTH_MISMATCH"
+          }
+        ]
+      },
+      "reduce": {
+        "final": {
+          "now": 17529,
+          "onLine": true,
+          "desk": false,
+          "still": true,
+          "mode": "static",
+          "reason": "reduced-motion",
+          "laptop": true,
+          "ready": false,
+          "step": "4"
+        },
+        "errors": []
+      },
+      "save": {
+        "final": {
+          "now": 17523,
+          "onLine": true,
+          "desk": false,
+          "still": true,
+          "mode": "static",
+          "reason": "save-data",
+          "laptop": true,
+          "ready": false,
+          "step": "4"
+        },
+        "errors": []
+      },
+      "noGL": {
+        "final": {
+          "now": 17514,
+          "onLine": true,
+          "desk": false,
+          "still": true,
+          "mode": "static",
+          "reason": "webgl-unavailable",
+          "laptop": true,
+          "ready": false,
+          "step": "4"
+        },
+        "errors": []
+      },
+      "controls": {
+        "closed": {
+          "angle": 0,
+          "camera": [
+            -624.3405635995958,
+            844.8248054710187,
+            1819.9210863266464,
+            10.648340845083874,
+            0,
+            8.35,
+            0
+          ],
+          "projection": "[0,0.369978730869706]",
+          "expanded": "false",
+          "label": "Открыть крышку",
+          "x": 733.5104130010853,
+          "y": 509.3092632445688,
+          "fit": true
+        },
+        "opened": {
+          "angle": 1,
+          "camera": [
+            -624.3405635995958,
+            844.8248054710187,
+            1819.9210863266464,
+            10.648340845083874,
+            0,
+            8.35,
+            0
+          ],
+          "projection": "[0,0.369978730869706]",
+          "expanded": "true",
+          "label": "Закрыть крышку",
+          "x": 693.1433803265891,
+          "y": 180.43825286144352,
+          "fit": true
+        },
+        "shut": {
+          "angle": 0,
+          "camera": [
+            -624.3405635995958,
+            844.8248054710187,
+            1819.9210863266464,
+            10.648340845083874,
+            0,
+            8.35,
+            0
+          ],
+          "projection": "[0,0.369978730869706]",
+          "expanded": "false",
+          "label": "Открыть крышку",
+          "x": 733.5104130010853,
+          "y": 509.3092632445688,
+          "fit": true
+        },
+        "rotated": {
+          "angle": 0,
+          "camera": [
+            494.53130362238323,
+            844.8248054710187,
+            1859.3957861492986,
+            10.648340845083874,
+            0,
+            8.35,
+            0
+          ],
+          "projection": "[0,0.36003763218754403]",
+          "expanded": "false",
+          "label": "Открыть крышку",
+          "x": 703.4351606859934,
+          "y": 501.40386586120144,
+          "fit": true
+        },
+        "scenarios": [
+          "flight",
+          "ride",
+          "shop",
+          "cafe",
+          "desk"
+        ],
+        "languages": [
+          {
+            "lang": "en",
+            "lid": "Open lid",
+            "href": "https://clihost.etopro.com/auth/github/waitlist?lang=en",
+            "heading": "Laptop closed. Agent running 24/7."
+          },
+          {
+            "lang": "zh-Hans",
+            "lid": "打开屏幕",
+            "href": "https://clihost.etopro.com/auth/github/waitlist?lang=zh-Hans",
+            "heading": "合上电脑， 智能体 24/7 运行。"
+          },
+          {
+            "lang": "ru",
+            "lid": "Открыть крышку",
+            "href": "https://clihost.etopro.com/auth/github/waitlist?lang=ru",
+            "heading": "Ноутбук закрыт, агент работает 24/7"
+          }
+        ]
+      },
+      "contextLoss": {
+        "mode": "frames",
+        "frame": "39",
+        "marks": {
+          "events": [
+            [
+              "deviceStatic",
+              255
+            ],
+            [
+              "deskStatic",
+              255
+            ],
+            [
+              "dom",
+              481
+            ],
+            [
+              "load",
+              489
+            ],
+            [
+              "deviceLive",
+              3033
+            ],
+            [
+              "visibleDesk",
+              3862
+            ],
+            [
+              "plateStatic",
+              4036
+            ],
+            [
+              "plateFull",
+              4036
+            ],
+            [
+              "portraitLive",
+              9729
+            ],
+            [
+              "frame",
+              11847
+            ]
+          ],
+          "states": [
+            [
+              255,
+              "////"
+            ],
+            [
+              503,
+              "static////"
+            ],
+            [
+              3033,
+              "static///true/"
+            ],
+            [
+              3903,
+              "loading///true/"
+            ],
+            [
+              9729,
+              "live///true/"
+            ],
+            [
+              11711,
+              "frames/context-lost//true/"
+            ],
+            [
+              11723,
+              "frames/context-lost/1/true/"
+            ],
+            [
+              11847,
+              "frames/context-lost/1/true/39"
+            ]
+          ],
+          "deviceStatic": 255,
+          "deskStatic": 255,
+          "dom": 481,
+          "load": 489,
+          "deviceLive": 3033,
+          "visibleDesk": 3862,
+          "plateStatic": 4036,
+          "plateFull": 4036,
+          "portraitLive": 9729,
+          "frame": 11847
+        }
+      }
+    },
+    "laptopPixels": {
+      "closed": {
+        "equal": true,
+        "meanAbs": 0.0,
+        "psnr": null
+      },
+      "open": {
+        "equal": false,
+        "meanAbs": 0.209122896194458,
+        "psnr": 50.26054382324219
+      },
+      "drag": {
+        "equal": true,
+        "meanAbs": 0.0,
+        "psnr": null
+      }
+    }
+  }
+}

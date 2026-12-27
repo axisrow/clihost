@@ -1,0 +1,1347 @@
+{
+  "before": "3131f7220eb4f364082c81249d43b1839b54efaf",
+  "method": {
+    "downloadBps": 50000,
+    "uploadBps": 50000,
+    "latencyMs": 150,
+    "cacheDisabled": true,
+    "desktop": "1440x900 Win32",
+    "iphoneWin": "390x844 iPhone UA and touch with ?platform=windows",
+    "timing": "milliseconds from navigation. clickMs and scrollMs count from dispatch to first corresponding DOM event.",
+    "utcStart": "2026-12-27T07:59:43Z",
+    "utcEnd": "2026-12-27T08:02:59+00:00",
+    "order": [
+      "before, site",
+      "site, before",
+      "before, site"
+    ],
+    "DPR": 1,
+    "renderer": "Chromium 156.0.8078.79 on Linux, headless, SwiftShader",
+    "maxLong": "Longest page Long Tasks entry overlapping [modelEnd,ready), ms. Zero means no entry (threshold 50 ms).",
+    "maxGap": "Maximum observed interval of a 20 ms page timer overlapping [modelEnd,ready), recorded when >=30 ms.",
+    "ready": "First .model-ready mutation with visible viewer and camera data.",
+    "readyOnAnimationFrame": "First page rAF observing visible viewer with data-ready and camera. This does not measure screen presentation."
+  },
+  "desktop": {
+    "boxesBeforeAndAfter": {
+      "header": [
+        0,
+        0,
+        1440,
+        67.953
+      ],
+      "nav": [
+        46.797,
+        0,
+        1346.391,
+        66.953
+      ],
+      ".brand": [
+        46.797,
+        6.391,
+        163.625,
+        54.172
+      ],
+      ".nav-link": [
+        1020.859,
+        11.469,
+        146.297,
+        44
+      ],
+      ".locale": [
+        1346.219,
+        11.469,
+        46.969,
+        44
+      ],
+      ".hero": [
+        0,
+        67.953,
+        1440,
+        1284.797
+      ],
+      "#headline": [
+        0,
+        121.953,
+        1440,
+        78.406
+      ],
+      ".hero p": [
+        0,
+        221.234,
+        1440,
+        78.469
+      ],
+      ".actions": [
+        0,
+        330.656,
+        1440,
+        83.719
+      ],
+      ".primary": [
+        326.547,
+        330.656,
+        371.047,
+        60.578
+      ],
+      ".trial-label": [
+        326.547,
+        397.016,
+        371.047,
+        17.359
+      ],
+      ".self": [
+        711.594,
+        330.656,
+        401.844,
+        59.609
+      ],
+      "#device": [
+        79.203,
+        386.297,
+        1281.594,
+        561.328
+      ],
+      "#viewer": [
+        0,
+        67.953,
+        1440,
+        1284.797
+      ],
+      "#scene": [
+        0,
+        67.953,
+        1440,
+        1284.797
+      ],
+      ".session": [
+        0,
+        1352.75,
+        1440,
+        964.266
+      ],
+      ".stories": [
+        120,
+        1352.75,
+        1200,
+        964.266
+      ],
+      ".choices": [
+        120,
+        1410.344,
+        1200,
+        50.891
+      ],
+      ".story": [
+        120,
+        1504.422,
+        1200,
+        726.203
+      ],
+      "#desk img": [
+        120,
+        1642.516,
+        600,
+        450
+      ],
+      "#desk>div": [
+        792,
+        1504.422,
+        528,
+        208.203
+      ],
+      "#desk h2": [
+        792,
+        1504.422,
+        528,
+        104.531
+      ],
+      "#desk p": [
+        792,
+        1628.953,
+        528,
+        83.672
+      ],
+      ".terminal": [
+        792,
+        1734.625,
+        528,
+        496
+      ],
+      "#desk-output": [
+        793,
+        1735.625,
+        526,
+        426.422
+      ],
+      ".security": [
+        120,
+        2317.016,
+        1200,
+        540.359
+      ],
+      "#cloud": [
+        720,
+        2474.922,
+        600,
+        223.547
+      ],
+      "#waitlist": [
+        720,
+        2627.781,
+        258.141,
+        27.891
+      ],
+      "#selfhost": [
+        120,
+        2958.172,
+        492,
+        104.531
+      ],
+      ".build": [
+        720,
+        3011.719,
+        600,
+        181.969
+      ],
+      "footer": [
+        120,
+        3388.844,
+        1200,
+        89.797
+      ],
+      "page": [
+        0,
+        0,
+        1440,
+        3479
+      ]
+    },
+    "before": {
+      "mediansMs": {
+        "modelEnd": 9592,
+        "interval": 1882,
+        "clickMs": 896,
+        "scrollMs": 2328,
+        "maxLong": 1260,
+        "maxGap": 2297,
+        "ready": 11474,
+        "readyOnAnimationFrame": 12513,
+        "photoAt": 933
+      },
+      "runs": [
+        {
+          "modelEnd": 9609,
+          "clickAt": 9770,
+          "scrollAt": 10008,
+          "clickMs": 1015,
+          "scrollMs": 817,
+          "ready": 11672,
+          "maxLong": 1260,
+          "maxGap": 1866,
+          "blank": 0,
+          "scroll": 84,
+          "wasOpen": true,
+          "worker": false,
+          "interval": 2063,
+          "tapOrClickInPageAt": 10785,
+          "scrollInPageAt": 10825,
+          "photoAt": 947,
+          "readyOnAnimationFrame": 12712,
+          "photoFrames": 477,
+          "longTasks": [
+            [
+              994,
+              79
+            ],
+            [
+              9623,
+              1134
+            ],
+            [
+              10858,
+              586
+            ],
+            [
+              11445,
+              1260
+            ],
+            [
+              12709,
+              459
+            ]
+          ],
+          "sourceBytes": 374205
+        },
+        {
+          "modelEnd": 9556,
+          "clickAt": 9698,
+          "scrollAt": 9938,
+          "clickMs": 465,
+          "scrollMs": 2328,
+          "ready": 10836,
+          "maxLong": 1238,
+          "maxGap": 2297,
+          "blank": 0,
+          "scroll": 84,
+          "wasOpen": true,
+          "worker": false,
+          "interval": 1280,
+          "tapOrClickInPageAt": 10163,
+          "scrollInPageAt": 12266,
+          "photoAt": 933,
+          "readyOnAnimationFrame": 11856,
+          "photoFrames": 473,
+          "longTasks": [
+            [
+              9569,
+              549
+            ],
+            [
+              10182,
+              420
+            ],
+            [
+              10604,
+              1238
+            ],
+            [
+              11855,
+              389
+            ]
+          ],
+          "sourceBytes": 374205
+        },
+        {
+          "modelEnd": 9592,
+          "clickAt": 9731,
+          "scrollAt": 9971,
+          "clickMs": 896,
+          "scrollMs": 2997,
+          "ready": 11474,
+          "maxLong": 1312,
+          "maxGap": 2923,
+          "blank": 0,
+          "scroll": 84,
+          "wasOpen": true,
+          "worker": false,
+          "interval": 1882,
+          "tapOrClickInPageAt": 10627,
+          "scrollInPageAt": 12968,
+          "photoAt": 931,
+          "readyOnAnimationFrame": 12513,
+          "photoFrames": 478,
+          "longTasks": [
+            [
+              717,
+              50
+            ],
+            [
+              9606,
+              976
+            ],
+            [
+              10644,
+              551
+            ],
+            [
+              11197,
+              1312
+            ],
+            [
+              12512,
+              421
+            ]
+          ],
+          "sourceBytes": 374205
+        }
+      ],
+      "separateCpuProfile": {
+        "resourcesOnPage": [
+          [
+            "landing-model.js?v=2",
+            873
+          ],
+          [
+            "model.js?v=2",
+            1983
+          ],
+          [
+            "source-model.js?v=2",
+            9632
+          ]
+        ],
+        "longTasks": [
+          [
+            9649,
+            936
+          ],
+          [
+            10628,
+            664
+          ],
+          [
+            11292,
+            1438
+          ],
+          [
+            12738,
+            408
+          ]
+        ],
+        "timerGaps": [
+          [
+            412,
+            95
+          ],
+          [
+            710,
+            60
+          ],
+          [
+            971,
+            62
+          ],
+          [
+            1675,
+            59
+          ],
+          [
+            2174,
+            72
+          ],
+          [
+            9630,
+            3107
+          ],
+          [
+            12737,
+            418
+          ]
+        ],
+        "events": [
+          [
+            11292,
+            "data-fit-all",
+            "scene"
+          ],
+          [
+            11548,
+            "data-camera",
+            "scene"
+          ],
+          [
+            11548,
+            "data-ready",
+            "viewer"
+          ],
+          [
+            11548,
+            "class",
+            "device-stage"
+          ],
+          [
+            11563,
+            "data-fit-all",
+            "scene"
+          ],
+          [
+            11564,
+            "data-fit-all",
+            "scene"
+          ],
+          [
+            12740,
+            "data-camera",
+            "scene"
+          ]
+        ],
+        "readyOnAnimationFrame": 12738
+      }
+    },
+    "site": {
+      "mediansMs": {
+        "modelEnd": 10009,
+        "interval": 2791,
+        "clickMs": 34,
+        "scrollMs": 30,
+        "maxLong": 0,
+        "maxGap": 47,
+        "ready": 12800,
+        "readyOnAnimationFrame": 12815,
+        "photoAt": 951
+      },
+      "runs": [
+        {
+          "modelEnd": 9964,
+          "clickAt": 10114,
+          "scrollAt": 10355,
+          "clickMs": 34,
+          "scrollMs": 30,
+          "ready": 12618,
+          "maxLong": 0,
+          "maxGap": 47,
+          "blank": 0,
+          "scroll": 84,
+          "wasOpen": true,
+          "worker": true,
+          "interval": 2654,
+          "tapOrClickInPageAt": 10148,
+          "scrollInPageAt": 10385,
+          "photoAt": 952,
+          "readyOnAnimationFrame": 12635,
+          "photoFrames": 658,
+          "longTasks": [
+            [
+              757,
+              50
+            ]
+          ],
+          "sourceBytes": 374591
+        },
+        {
+          "modelEnd": 10009,
+          "clickAt": 10169,
+          "scrollAt": 10407,
+          "clickMs": 34,
+          "scrollMs": 27,
+          "ready": 12800,
+          "maxLong": 0,
+          "maxGap": 54,
+          "blank": 0,
+          "scroll": 84,
+          "wasOpen": true,
+          "worker": true,
+          "interval": 2791,
+          "tapOrClickInPageAt": 10203,
+          "scrollInPageAt": 10434,
+          "photoAt": 931,
+          "readyOnAnimationFrame": 12815,
+          "photoFrames": 664,
+          "longTasks": [],
+          "sourceBytes": 374591
+        },
+        {
+          "modelEnd": 10092,
+          "clickAt": 10242,
+          "scrollAt": 10490,
+          "clickMs": 33,
+          "scrollMs": 52,
+          "ready": 13196,
+          "maxLong": 0,
+          "maxGap": 40,
+          "blank": 0,
+          "scroll": 84,
+          "wasOpen": true,
+          "worker": true,
+          "interval": 3104,
+          "tapOrClickInPageAt": 10275,
+          "scrollInPageAt": 10542,
+          "photoAt": 951,
+          "readyOnAnimationFrame": 13213,
+          "photoFrames": 684,
+          "longTasks": [],
+          "sourceBytes": 374591
+        }
+      ],
+      "separateCpuProfile": {
+        "resourcesOnPage": [
+          [
+            "landing-model.js?v=3",
+            923
+          ]
+        ],
+        "longTasks": [
+          [
+            774,
+            67
+          ]
+        ],
+        "timerGaps": [
+          [
+            757,
+            97
+          ],
+          [
+            977,
+            62
+          ]
+        ],
+        "events": [
+          [
+            13392,
+            "data-fit-all",
+            "scene"
+          ],
+          [
+            13392,
+            "data-camera",
+            "scene"
+          ],
+          [
+            13392,
+            "data-ready",
+            "viewer"
+          ],
+          [
+            13392,
+            "class",
+            "device-stage"
+          ]
+        ],
+        "readyOnAnimationFrame": 13409
+      }
+    },
+    "comparisonRGB": {
+      "closed": {
+        "width": 1440,
+        "height": 1285,
+        "changedPixels": 0,
+        "rawRGBSha256": "071ad1dab29f846a776703cf8d407e6d3faa72adae16c9e74a96deb23b257f21"
+      },
+      "open": {
+        "width": 1440,
+        "height": 1285,
+        "changedPixels": 0,
+        "rawRGBSha256": "b17eba680a7500552a9cbb63af46eea2881db35da5165392c982107a9ad91634"
+      },
+      "drag": {
+        "width": 1440,
+        "height": 1285,
+        "changedPixels": 0,
+        "rawRGBSha256": "53385d68c00d29f0866e4147bcf0229d107d846790b078ffd09685da6dc49458"
+      }
+    },
+    "fallback": {
+      "save": {
+        "worker": false,
+        "photo": "visible",
+        "ready": false,
+        "desk": true,
+        "heavy": [],
+        "errors": []
+      },
+      "reduce": {
+        "worker": false,
+        "photo": "visible",
+        "ready": false,
+        "desk": true,
+        "heavy": [],
+        "errors": []
+      },
+      "noGL": {
+        "worker": false,
+        "photo": "visible",
+        "ready": false,
+        "desk": true,
+        "heavy": [],
+        "errors": []
+      },
+      "offline": {
+        "worker": true,
+        "photo": "visible",
+        "ready": false,
+        "desk": true,
+        "heavy": [
+          "/clihost/thinkpad-3d/model.js?v=3",
+          "/clihost/thinkpad-3d/source-model.js?v=3"
+        ],
+        "errors": [
+          "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+          "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+          "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+        ]
+      },
+      "loss": {
+        "worker": true,
+        "photo": "visible",
+        "ready": false,
+        "desk": true,
+        "heavy": [
+          "/clihost/thinkpad-3d/model.js?v=3",
+          "/clihost/thinkpad-3d/source-model.js?v=3",
+          "/clihost/portrait-3d/views/39.webp"
+        ],
+        "errors": []
+      },
+      "local": {
+        "worker": false,
+        "photo": "hidden",
+        "ready": true,
+        "desk": true,
+        "heavy": [
+          "/clihost/thinkpad-3d/model.js?v=3",
+          "/clihost/thinkpad-3d/source-model.js?v=3",
+          "/clihost/portrait-3d/views/39.webp"
+        ],
+        "errors": []
+      },
+      "csp": {
+        "worker": false,
+        "photo": "hidden",
+        "ready": true,
+        "desk": true,
+        "heavy": [
+          "/clihost/thinkpad-3d/model.js?v=3",
+          "/clihost/thinkpad-3d/source-model.js?v=3",
+          "/clihost/portrait-3d/views/39.webp"
+        ],
+        "errors": []
+      }
+    }
+  },
+  "iphoneWin": {
+    "boxesBeforeAndAfter": {
+      "header": [
+        0,
+        0,
+        390,
+        61
+      ],
+      "nav": [
+        17.547,
+        0,
+        354.891,
+        60
+      ],
+      ".brand": [
+        17.547,
+        10.75,
+        116.297,
+        38.5
+      ],
+      ".nav-link": [
+        212.375,
+        8,
+        22,
+        44
+      ],
+      ".locale": [
+        336.188,
+        8,
+        36.25,
+        44
+      ],
+      ".hero": [
+        0,
+        61,
+        390,
+        636.938
+      ],
+      "#headline": [
+        0,
+        120.078,
+        390,
+        79.344
+      ],
+      ".hero p": [
+        19.5,
+        221.422,
+        351,
+        79.688
+      ],
+      ".actions": [
+        0,
+        325.109,
+        390,
+        128.703
+      ],
+      ".primary": [
+        20,
+        325.109,
+        350,
+        50
+      ],
+      ".trial-label": [
+        20,
+        379.781,
+        350,
+        14.031
+      ],
+      ".self": [
+        20,
+        403.813,
+        350,
+        50
+      ],
+      "#device": [
+        0,
+        479.125,
+        390,
+        170.813
+      ],
+      "#viewer": [
+        0,
+        61,
+        390,
+        636.938
+      ],
+      "#scene": [
+        0,
+        61,
+        390,
+        636.938
+      ],
+      ".session": [
+        0,
+        697.938,
+        390,
+        1214.813
+      ],
+      ".stories": [
+        23.406,
+        697.938,
+        343.188,
+        1214.813
+      ],
+      ".choices": [
+        23.406,
+        729.938,
+        343.188,
+        45.063
+      ],
+      ".story": [
+        23.406,
+        803,
+        343.188,
+        1053.75
+      ],
+      "#desk img": [
+        23.406,
+        803,
+        343.188,
+        257.391
+      ],
+      "#desk>div": [
+        23.406,
+        1107.188,
+        343.188,
+        183.563
+      ],
+      "#desk h2": [
+        23.406,
+        1107.188,
+        343.188,
+        70.375
+      ],
+      "#desk p": [
+        23.406,
+        1191.563,
+        343.188,
+        99.188
+      ],
+      ".terminal": [
+        23.406,
+        1312.75,
+        343.188,
+        544
+      ],
+      "#desk-output": [
+        24.406,
+        1313.75,
+        341.188,
+        361.625
+      ],
+      ".security": [
+        23.406,
+        1912.75,
+        343.188,
+        688.516
+      ],
+      "#cloud": [
+        23.406,
+        2312.297,
+        343.188,
+        235.969
+      ],
+      "#waitlist": [
+        23.406,
+        2480.672,
+        229.453,
+        24.797
+      ],
+      "#selfhost": [
+        23.406,
+        2653.266,
+        343.188,
+        70.375
+      ],
+      ".build": [
+        23.406,
+        2996.016,
+        343.188,
+        141.75
+      ],
+      "footer": [
+        23.406,
+        3255.359,
+        343.188,
+        86.688
+      ],
+      "page": [
+        0,
+        0,
+        390,
+        3342
+      ]
+    },
+    "before": {
+      "mediansMs": {
+        "modelEnd": 10395,
+        "interval": 1355,
+        "clickMs": 2025,
+        "scrollMs": 1980,
+        "maxLong": 1010,
+        "maxGap": 1973,
+        "ready": 11761,
+        "readyOnAnimationFrame": 12466,
+        "photoAt": 956
+      },
+      "runs": [
+        {
+          "modelEnd": 10395,
+          "clickAt": 10548,
+          "scrollAt": 10786,
+          "clickMs": 2134,
+          "scrollMs": 1980,
+          "ready": 11825,
+          "maxLong": 1010,
+          "maxGap": 2068,
+          "blank": 0,
+          "scroll": 79,
+          "wasOpen": true,
+          "worker": false,
+          "interval": 1430,
+          "tapOrClickInPageAt": 12682,
+          "scrollInPageAt": 12766,
+          "photoAt": 917,
+          "readyOnAnimationFrame": 12466,
+          "photoFrames": 525,
+          "longTasks": [
+            [
+              742,
+              81
+            ],
+            [
+              10409,
+              734
+            ],
+            [
+              11196,
+              255
+            ],
+            [
+              11452,
+              1010
+            ],
+            [
+              12465,
+              202
+            ]
+          ],
+          "sourceBytes": 374205
+        },
+        {
+          "modelEnd": 10406,
+          "clickAt": 10557,
+          "scrollAt": 10795,
+          "clickMs": 601,
+          "scrollMs": 2026,
+          "ready": 11761,
+          "maxLong": 1058,
+          "maxGap": 1444,
+          "blank": 0,
+          "scroll": 79,
+          "wasOpen": true,
+          "worker": false,
+          "interval": 1355,
+          "tapOrClickInPageAt": 11158,
+          "scrollInPageAt": 12821,
+          "photoAt": 976,
+          "readyOnAnimationFrame": 12582,
+          "photoFrames": 526,
+          "longTasks": [
+            [
+              10421,
+              670
+            ],
+            [
+              11176,
+              346
+            ],
+            [
+              11522,
+              1058
+            ],
+            [
+              12582,
+              196
+            ]
+          ],
+          "sourceBytes": 374205
+        },
+        {
+          "modelEnd": 10388,
+          "clickAt": 10529,
+          "scrollAt": 10767,
+          "clickMs": 2025,
+          "scrollMs": 1871,
+          "ready": 11604,
+          "maxLong": 965,
+          "maxGap": 1973,
+          "blank": 0,
+          "scroll": 79,
+          "wasOpen": true,
+          "worker": false,
+          "interval": 1216,
+          "tapOrClickInPageAt": 12554,
+          "scrollInPageAt": 12638,
+          "photoAt": 956,
+          "readyOnAnimationFrame": 12355,
+          "photoFrames": 524,
+          "longTasks": [
+            [
+              732,
+              58
+            ],
+            [
+              10401,
+              765
+            ],
+            [
+              11199,
+              189
+            ],
+            [
+              11388,
+              965
+            ],
+            [
+              12354,
+              176
+            ]
+          ],
+          "sourceBytes": 374205
+        }
+      ],
+      "separateCpuProfile": {
+        "resourcesOnPage": [
+          [
+            "landing-model.js?v=2",
+            907
+          ],
+          [
+            "model.js?v=2",
+            2017
+          ],
+          [
+            "source-model.js?v=2",
+            10386
+          ]
+        ],
+        "longTasks": [
+          [
+            10399,
+            866
+          ],
+          [
+            11316,
+            312
+          ],
+          [
+            11629,
+            1031
+          ],
+          [
+            12666,
+            171
+          ]
+        ],
+        "timerGaps": [
+          [
+            1651,
+            56
+          ],
+          [
+            10389,
+            2271
+          ],
+          [
+            12660,
+            181
+          ]
+        ],
+        "events": [
+          [
+            11615,
+            "data-fit-all",
+            "scene"
+          ],
+          [
+            11928,
+            "data-camera",
+            "scene"
+          ],
+          [
+            11928,
+            "data-ready",
+            "viewer"
+          ],
+          [
+            11928,
+            "class",
+            "device-stage"
+          ],
+          [
+            11930,
+            "data-fit-all",
+            "scene"
+          ],
+          [
+            11931,
+            "data-fit-all",
+            "scene"
+          ],
+          [
+            12674,
+            "data-camera",
+            "scene"
+          ]
+        ],
+        "readyOnAnimationFrame": 12667
+      }
+    },
+    "site": {
+      "mediansMs": {
+        "modelEnd": 10480,
+        "interval": 2375,
+        "clickMs": 47,
+        "scrollMs": 103,
+        "maxLong": 0,
+        "maxGap": 71,
+        "ready": 12856,
+        "readyOnAnimationFrame": 12872,
+        "photoAt": 942
+      },
+      "runs": [
+        {
+          "modelEnd": 10480,
+          "clickAt": 10634,
+          "scrollAt": 10872,
+          "clickMs": 46,
+          "scrollMs": 120,
+          "ready": 12725,
+          "maxLong": 0,
+          "maxGap": 71,
+          "blank": 0,
+          "scroll": 79,
+          "wasOpen": true,
+          "worker": true,
+          "interval": 2245,
+          "tapOrClickInPageAt": 10680,
+          "scrollInPageAt": 10992,
+          "photoAt": 942,
+          "readyOnAnimationFrame": 12742,
+          "photoFrames": 660,
+          "longTasks": [],
+          "sourceBytes": 374591
+        },
+        {
+          "modelEnd": 10481,
+          "clickAt": 10667,
+          "scrollAt": 10906,
+          "clickMs": 47,
+          "scrollMs": 103,
+          "ready": 12856,
+          "maxLong": 0,
+          "maxGap": 85,
+          "blank": 0,
+          "scroll": 79,
+          "wasOpen": true,
+          "worker": true,
+          "interval": 2375,
+          "tapOrClickInPageAt": 10714,
+          "scrollInPageAt": 11009,
+          "photoAt": 957,
+          "readyOnAnimationFrame": 12872,
+          "photoFrames": 663,
+          "longTasks": [
+            [
+              765,
+              88
+            ]
+          ],
+          "sourceBytes": 374591
+        },
+        {
+          "modelEnd": 10453,
+          "clickAt": 10605,
+          "scrollAt": 10845,
+          "clickMs": 61,
+          "scrollMs": 96,
+          "ready": 12975,
+          "maxLong": 0,
+          "maxGap": 69,
+          "blank": 0,
+          "scroll": 79,
+          "wasOpen": true,
+          "worker": true,
+          "interval": 2522,
+          "tapOrClickInPageAt": 10666,
+          "scrollInPageAt": 10941,
+          "photoAt": 926,
+          "readyOnAnimationFrame": 12992,
+          "photoFrames": 679,
+          "longTasks": [
+            [
+              705,
+              68
+            ],
+            [
+              975,
+              71
+            ]
+          ],
+          "sourceBytes": 374591
+        }
+      ],
+      "separateCpuProfile": {
+        "resourcesOnPage": [
+          [
+            "landing-model.js?v=3",
+            971
+          ]
+        ],
+        "longTasks": [],
+        "timerGaps": [
+          [
+            1617,
+            76
+          ]
+        ],
+        "events": [
+          [
+            12491,
+            "data-fit-all",
+            "scene"
+          ],
+          [
+            12491,
+            "data-camera",
+            "scene"
+          ],
+          [
+            12491,
+            "data-ready",
+            "viewer"
+          ],
+          [
+            12491,
+            "class",
+            "device-stage"
+          ]
+        ],
+        "readyOnAnimationFrame": 12507
+      }
+    },
+    "comparisonRGB": {
+      "closed": {
+        "width": 390,
+        "height": 637,
+        "changedPixels": 0,
+        "rawRGBSha256": "79d0c33125b214e26c90823f0cae7b22f9c6f3e872e1fb76d16e36254ddfe4bd"
+      },
+      "open": {
+        "width": 390,
+        "height": 637,
+        "changedPixels": 0,
+        "rawRGBSha256": "5aaed4d8f3e3d0e9c888b8fe09efab90b5193a9f1b0ab8de50abe8e8d8827cee"
+      },
+      "drag": {
+        "width": 390,
+        "height": 637,
+        "changedPixels": 0,
+        "rawRGBSha256": "b0c14773fd1d8ee5cc9d95ad8b1ff4433ee0cc5e1e7a91ec989eac7358ac4f3e"
+      }
+    },
+    "fallback": {
+      "save": {
+        "worker": false,
+        "photo": "visible",
+        "ready": false,
+        "desk": true,
+        "heavy": [],
+        "errors": []
+      },
+      "reduce": {
+        "worker": false,
+        "photo": "visible",
+        "ready": false,
+        "desk": true,
+        "heavy": [],
+        "errors": []
+      },
+      "noGL": {
+        "worker": false,
+        "photo": "visible",
+        "ready": false,
+        "desk": true,
+        "heavy": [],
+        "errors": []
+      },
+      "offline": {
+        "worker": true,
+        "photo": "visible",
+        "ready": false,
+        "desk": true,
+        "heavy": [
+          "/clihost/thinkpad-3d/model.js?v=3",
+          "/clihost/thinkpad-3d/source-model.js?v=3"
+        ],
+        "errors": [
+          "Failed to load resource: net::ERR_CONTENT_LENGTH_MISMATCH",
+          "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+          "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+          "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+        ]
+      },
+      "loss": {
+        "worker": true,
+        "photo": "visible",
+        "ready": false,
+        "desk": true,
+        "heavy": [
+          "/clihost/thinkpad-3d/model.js?v=3",
+          "/clihost/thinkpad-3d/source-model.js?v=3",
+          "/clihost/portrait-3d/views/54.webp"
+        ],
+        "errors": []
+      },
+      "local": {
+        "worker": false,
+        "photo": "hidden",
+        "ready": true,
+        "desk": true,
+        "heavy": [
+          "/clihost/thinkpad-3d/model.js?v=3",
+          "/clihost/thinkpad-3d/source-model.js?v=3",
+          "/clihost/portrait-3d/views/54.webp"
+        ],
+        "errors": []
+      },
+      "csp": {
+        "worker": false,
+        "photo": "hidden",
+        "ready": true,
+        "desk": true,
+        "heavy": [
+          "/clihost/thinkpad-3d/model.js?v=3",
+          "/clihost/thinkpad-3d/source-model.js?v=3",
+          "/clihost/portrait-3d/views/54.webp"
+        ],
+        "errors": []
+      }
+    }
+  },
+  "after": "3f3774c299757f730eb1be600d25e635209c2ba0"
+}
