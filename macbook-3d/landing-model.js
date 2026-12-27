@@ -58,7 +58,13 @@ window.queueModel = (() => {
   let started = false;
   function start() {
     if (started || reduced.matches || navigator.connection?.saveData) return;
-    if (!canvas.getContext("webgl2", {alpha:true, antialias:true, powerPreference:"low-power"})) return;
+    // Honour the page's WebGL setting even if an OffscreenCanvas could
+    // create a context. The canvas sent to the worker must stay unbound.
+    const transfer = isWindows && window.Worker && canvas.transferControlToOffscreen;
+    const probe = transfer ? document.createElement("canvas") : canvas;
+    const gl = probe.getContext("webgl2", {alpha:true, antialias:true, powerPreference:"low-power"});
+    if (!gl) return;
+    if (transfer) gl.getExtension("WEBGL_lose_context")?.loseContext();
     started = true;
     stage.classList.add(family);
     viewer.hidden = false;
@@ -81,7 +87,7 @@ window.queueModel = (() => {
     state.observe(viewer, {attributes:true, attributeFilter:["data-ready","data-failed"]});
     state.observe(canvas, {attributes:true, attributeFilter:["data-camera"]});
     canvas.addEventListener("webglcontextlost", fail, {once:true});
-    window.queueModel(() => import(isWindows ? "../thinkpad-3d/model.js?v=2" : "./model.js"))
+    window.queueModel(() => import(isWindows ? "../thinkpad-3d/start.js" : "./model.js"))
       .catch(() => { viewer.dataset.failed = "true"; });
   }
   function whenNear() {

@@ -1,17 +1,21 @@
 /* Landing adapter for the owner's exact procedural ThinkPad model and its original shader.
  * The original model is in source-model.js; no geometry or finish is recreated here.
  */
-import {f8,f4,gp,p6,mm,z,t3} from "./source-model.js?v=2";
-const canvas = document.getElementById("scene");
-const viewer = document.getElementById("viewer");
-const lid = document.getElementById("lid");
-const device = document.getElementById("device");
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-try {
+import {f8,f4,gp,p6,mm,z,t3} from "./source-model.js?v=3";
+export {f8 as createLaptop};
+export function attach(canvas, input, source, initial, present, failed) {
+  const status = {};
   const renderer = new f4({canvas,alpha:true,antialias:true,powerPreference:"low-power"});
-  const source = await f8();
+  const gl = renderer.getContext();
+  let stopped=false, reduced=initial.reduced, pending=null, dirty=false;
+  function fail() {
+    if(stopped)return;
+    stopped=true;
+    cancelAnimationFrame(frame);
+    failed();
+  }
   const camera = new gp(12,1,1,5000);
-  const control = new p6(camera,canvas);
+  const control = new p6(camera,input);
   const distance = 2098;
   const target = new z(0,8.35,0);
   camera.position.setFromSpherical(new mm(distance,t3(90-23.497),t3(-18.935))).add(target);
@@ -32,7 +36,7 @@ try {
   control.rotateSpeed=.75;
   control.autoRotate=false;
   control.update();
-  let angle=0,desired=0,startAngle=0,started=0,duration=0,frame=0,dragging=false,initialized=false;
+  let angle=0,desired=0,startAngle=0,started=0,duration=0,frame=0,dragging=false;
   let width=1,height=1,anchorX=.5,anchorY=.65,preferredY=.65,worldWidth=435,anchors=[];
   const step=3,point=new z(),samples=[],framedPosition=new z(),framedRotation=camera.quaternion.clone();
   let framingDirty=true;
@@ -90,11 +94,11 @@ try {
       entries.push({minX,minY,maxX,maxY});
     }
     const fit=lowX<=highX&&lowY<=highY;
-    canvas.dataset.fitAll=String(fit);
+    status.fitAll=String(fit);
     if(!fit) {
       // Do not conceal a conflicting viewport/orbit by clipping or zooming.
       console.warn("ThinkPad fixed framing cannot fit the full lid sweep");
-      viewer.dataset.failed="true";
+      fail();
       return false;
     }
     const preferredOffset=preferredY*height-height/2;
@@ -112,32 +116,47 @@ try {
     // Per-angle bounds remain diagnostic; projection offsets stay fixed.
     const lo=Math.max(0,Math.min(anchors.length-1,Math.floor(angle/step)));
     if(anchors[lo]) {
-      canvas.dataset.fitBounds=JSON.stringify(anchors[lo].bounds);
-      canvas.dataset.fitBoundsXY=JSON.stringify(anchors[lo].boundsXY);
+      status.fitBounds=JSON.stringify(anchors[lo].bounds);
+      status.fitBoundsXY=JSON.stringify(anchors[lo].boundsXY);
     }
   }
-  function resize() {
-    // A snapshot or a temporarily collapsed layout can report 0–1 px.
-    // Wait for the next resize before evaluating the fixed camera fit.
-    if(viewer.clientWidth<=1 || viewer.clientHeight<=1) return;
-    width=viewer.clientWidth;
-    height=viewer.clientHeight;
-    const vr=viewer.getBoundingClientRect(),ir=device.getBoundingClientRect();
+  function resize(size) {
+    if(stopped || size.width<=1 || size.height<=1)return;
+    // A resize invalidates the previous drawing buffer.
+    if(pending){gl.deleteSync(pending);pending=null;}
+    reduced=size.reduced;
+    width=size.width;
+    height=size.height;
+    const ir=size.device;
     // The full-size desktop composition is unchanged. Narrowed desktop
     // windows use the same max 89%-width ratio rather than a larger model.
     worldWidth=390*width/Math.max(1,Math.min(ir.width,width*.89));
-    preferredY=(ir.top-vr.top+ir.height*.52)/height;
+    preferredY=(ir.top+ir.height*.52)/height;
     framingDirty=true;if(!fitAnchors())return;frameAnchor();
-    renderer.setPixelRatio(Math.min(2,Math.max(1,devicePixelRatio),Math.sqrt(3.6e6/(width*height))));
-    renderer.setSize(width,height,false);
+    const scale=Math.min(2,Math.max(1,size.dpr),Math.sqrt(3.6e6/(width*height)));
+    renderer.setDrawingBufferSize(width,height,scale);
     projection();
     schedule();
   }
-  function schedule(){if(!frame) frame=requestAnimationFrame(render);}
+  function request(){if(!frame && !stopped) frame=requestAnimationFrame(render);}
+  function schedule(){dirty=true;request();}
   function render(now) {
     frame=0;
+    if(stopped || gl.isContextLost())return fail();
+    // Keep at most one draw in flight. Poll without blocking and publish
+    // camera/lid metadata only for the frame the GPU actually completed.
+    if(pending){
+      const state=gl.clientWaitSync(pending,0,0);
+      if(state===gl.TIMEOUT_EXPIRED){request();return;}
+      gl.deleteSync(pending);
+      pending=null;
+      if(state===gl.WAIT_FAILED)return fail();
+      present(status);
+    }
+    if(!dirty)return;
+    dirty=false;
     if(duration){
-      const t=reduced.matches?1:Math.min(1,(now-started)/duration);
+      const t=reduced?1:Math.min(1,(now-started)/duration);
       const eased=t<.5?4*t*t*t:1-4*(1-t)*(1-t)*(1-t);
       angle=startAngle+(desired-startAngle)*eased;
       if(t>=1){angle=desired;duration=0;}
@@ -147,35 +166,25 @@ try {
     frameAnchor();projection();
     source.set(angle,camera.position,0);
     renderer.render(source.scene,camera);
-    canvas.dataset.modelLid=String(angle/108);
-    canvas.dataset.camera=JSON.stringify([camera.position.x,camera.position.y,camera.position.z,camera.fov,control.target.x,control.target.y,control.target.z]);
-    canvas.dataset.modelAngle=String(angle);
-    canvas.dataset.scale=String(worldWidth);
-    canvas.dataset.projection=JSON.stringify([camera.projectionMatrix.elements[8],camera.projectionMatrix.elements[9]]);
-    if(!initialized){initialized=true;viewer.dataset.ready="true";}
-    if(duration||dragging||moving) schedule();
+    status.modelLid=String(angle/108);
+    status.camera=JSON.stringify([camera.position.x,camera.position.y,camera.position.z,camera.fov,control.target.x,control.target.y,control.target.z]);
+    status.modelAngle=String(angle);
+    status.scale=String(worldWidth);
+    status.projection=JSON.stringify([camera.projectionMatrix.elements[8],camera.projectionMatrix.elements[9]]);
+    pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+    if(!pending)return fail();
+    gl.flush();
+    if(duration||dragging||moving)dirty=true;
+    request();
   }
-  function toggle() {
-    const next=desired===0?108:0;
-    startAngle=angle;desired=next;started=performance.now();duration=reduced.matches?1:Math.max(250,980*Math.abs(desired-startAngle)/108);
-    lid.setAttribute("aria-expanded",String(desired>0));
+  function toggle(open) {
+    startAngle=angle;desired=open?108:0;started=performance.now();duration=reduced?1:Math.max(250,980*Math.abs(desired-startAngle)/108);
     schedule();
   }
-  lid.addEventListener("click",toggle);
-  viewer.addEventListener("keydown",event=>{
-    if(event.altKey||event.ctrlKey||event.metaKey||event.target instanceof HTMLButtonElement)return;
-    if(["Enter"," ","l"].includes(event.key)){if(!event.repeat)lid.click();event.preventDefault();}
-  });
   control.addEventListener("start",()=>{dragging=true;schedule();});
   control.addEventListener("end",()=>{dragging=false;schedule();});
   control.addEventListener("change",schedule);
-  canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();viewer.dataset.failed="true";});
-  new ResizeObserver(resize).observe(viewer);
-  new ResizeObserver(resize).observe(device);
-  window.addEventListener("resize",resize);
-  reduced.addEventListener("change",schedule);
-  resize();
-} catch(error) {
-  console.error("ThinkPad model failed",error);
-  viewer.dataset.failed="true";
+  canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();fail();});
+  resize(initial);
+  return {resize,toggle};
 }
