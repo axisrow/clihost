@@ -1,7 +1,7 @@
 /* Landing adapter for the owner's exact procedural ThinkPad model and its original shader.
  * The original model is in source-model.js; no geometry or finish is recreated here.
  */
-import {f8,f4,gp,p6,mm,z,t3} from "./source-model.js";
+import {f8,f4,gp,p6,mm,z,t3} from "./source-model.js?v=2";
 const canvas = document.getElementById("scene");
 const viewer = document.getElementById("viewer");
 const lid = document.getElementById("lid");
@@ -117,8 +117,11 @@ try {
     }
   }
   function resize() {
-    width=Math.max(1,viewer.clientWidth);
-    height=Math.max(1,viewer.clientHeight);
+    // A snapshot or a temporarily collapsed layout can report 0–1 px.
+    // Wait for the next resize before evaluating the fixed camera fit.
+    if(viewer.clientWidth<=1 || viewer.clientHeight<=1) return;
+    width=viewer.clientWidth;
+    height=viewer.clientHeight;
     const vr=viewer.getBoundingClientRect(),ir=device.getBoundingClientRect();
     // The full-size desktop composition is unchanged. Narrowed desktop
     // windows use the same max 89%-width ratio rather than a larger model.

@@ -1,5 +1,5 @@
 /* The native desk photo keeps its dimensions, grid placement, alternative
-   text and lazy loading. It remains visible until a replacement is ready. */
+   text and an embedded preview. It remains visible until a replacement is ready. */
 .session[data-backdrop] { position:relative; isolation:isolate }
 .session[data-backdrop="ready"] #desk > img {opacity:0}
 #studio {

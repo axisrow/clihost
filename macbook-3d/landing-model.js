@@ -1,20 +1,21 @@
+// Only one heavy scene download at a time, even when both are close to view.
+// A failed import must never block the next scene.
+window.queueModel = (() => {
+  let last = Promise.resolve();
+  return load => {
+    const next = last.then(load);
+    last = next.catch(() => {});
+    return next;
+  };
+})();
+
 (() => {
   const img = document.getElementById("device");
   const stage = document.getElementById("device-stage");
   const viewer = document.getElementById("viewer");
-  const platform = navigator.userAgentData?.platform || navigator.platform;
-  // An explicit preview link selects Windows without spoofing the user's OS.
-  const preview = new URLSearchParams(location.search).getAll("platform");
-  const forceWindows = preview.length === 1 && preview[0] === "windows";
-  const isApple = !forceWindows && /^(Mac|iPhone|iPad|iPod)/i.test(platform);
-  // Preserve platform images; use the existing Apple model or the original Windows ThinkPad.
-  img.src = isApple ? "mac.webp" : "pc.webp";
-  const isIPad = /iPad/i.test(navigator.userAgent) || (/Mac/i.test(platform) && navigator.maxTouchPoints > 1);
-  const isWindows = forceWindows || (/^Win/i.test(platform) && !/Windows Phone/i.test(navigator.userAgent));
-  if (!isWindows && (!/^(Mac|iPhone)/i.test(platform) || isIPad)) return;
-  const family = isWindows ? "model-windows" : "model-apple";
-  // Reserve Windows model height before first paint, not when the lid opens.
-  if (isWindows) stage.classList.add(family);
+  if (!img.dataset.model) return;
+  const isWindows = img.dataset.model === "windows";
+  const family = "model-" + img.dataset.model;
   const deviceName = isWindows ? "ThinkPad" : "MacBook Air";
   viewer.setAttribute("aria-label", deviceName + " 3D");
   const label = () => {
@@ -53,18 +54,46 @@
     if(pointer && pointer.id===e.pointerId && Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)<8 && viewer.dataset.ready==="true" && (inside(e)||lid.getAttribute("aria-expanded")==="true")) lid.click();
     pointer = null;
   });
-  const start = () => {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let started = false;
+  function start() {
+    if (started || reduced.matches || navigator.connection?.saveData) return;
+    if (!canvas.getContext("webgl2", {alpha:true, antialias:true, powerPreference:"low-power"})) return;
+    started = true;
     stage.classList.add(family);
     viewer.hidden = false;
+    const fail = () => {
+      stage.classList.remove("model-ready");
+      viewer.hidden = true;
+      state.disconnect();
+    };
     const state = new MutationObserver(() => {
-      if(viewer.dataset.failed === "true") {stage.classList.remove("model-ready",family);viewer.hidden=true;state.disconnect();}
-      else if(viewer.dataset.ready === "true") {stage.classList.add("model-ready");syncLabel();}
+      if (viewer.dataset.failed === "true") return fail();
+      // MacBook signals initialization before drawing. Both models publish
+      // data-camera only after renderer.render() returns.
+      if (viewer.dataset.ready === "true" && canvas.dataset.camera) {
+        stage.classList.add("model-ready");
+        syncLabel();
+        state.disconnect();
+        state.observe(viewer, {attributeFilter:["data-failed"]});
+      }
     });
-    state.observe(viewer, {attributes:true,attributeFilter:["data-ready","data-failed"]});
-    import(isWindows ? "../thinkpad-3d/model.js" : "./model.js").catch(() => {viewer.dataset.failed="true";});
-  };
-  if ("IntersectionObserver" in window) {
-    const io = new IntersectionObserver(entries => {if(entries.some(e=>e.isIntersecting)){io.disconnect();start();}}, {rootMargin:"150px"});
+    state.observe(viewer, {attributes:true, attributeFilter:["data-ready","data-failed"]});
+    state.observe(canvas, {attributes:true, attributeFilter:["data-camera"]});
+    canvas.addEventListener("webglcontextlost", fail, {once:true});
+    window.queueModel(() => import(isWindows ? "../thinkpad-3d/model.js?v=2" : "./model.js"))
+      .catch(() => { viewer.dataset.failed = "true"; });
+  }
+  function whenNear() {
+    if (started || reduced.matches || navigator.connection?.saveData) return;
+    const image = img.getBoundingClientRect();
+    if (image.top < innerHeight + 150 && image.bottom > -150 || !("IntersectionObserver" in window)) return start();
+    const io = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) { io.disconnect(); start(); }
+    }, {rootMargin:"150px"});
     io.observe(img);
-  } else start();
+  }
+  reduced.addEventListener("change", whenNear);
+  navigator.connection?.addEventListener?.("change", whenNear);
+  whenNear();
 })();

@@ -1,1 +1,318 @@
-var e=(function(){let e=typeof document<`u`&&document.createElement(`link`).relList;return e&&e.supports&&e.supports(`modulepreload`)?`modulepreload`:`preload`})(),t={},n={},r=function(e,t,n){if(t in e)return e[t];let r=n();if(!r){e[t]=void 0;return}let i=r.then(()=>{e[t]=void 0},n=>{throw delete e[t],n});return e[t]=i,i},i=function(i,a,o){let s=Promise.resolve();if(a&&a.length>0){let i,c=document.querySelector(`meta[property=csp-nonce]`),l=c?.nonce||c?.getAttribute(`nonce`);s=function(e){return Promise.all(e.map(e=>Promise.resolve(e).then(e=>({status:`fulfilled`,value:e}),e=>({status:`rejected`,reason:e}))))}(a.map(a=>{var s;a=function(e,t){return new URL(e,t).href}(a,o);let c=(s=a,import.meta.resolve?new URL(import.meta.resolve(s)):new URL(s,import.meta.url)),u=c.pathname.endsWith(`.css`);return r(t,c.href,()=>{if(i===void 0){i={all:new Set,styles:new Set};let e=document.getElementsByTagName(`link`);for(let t=e.length-1;t>=0;t--){let n=e[t];i.all.add(n.href),n.rel===`stylesheet`&&i.styles.add(n.href)}}let t=u?i.styles:i.all,r=u?n[c.href]:void 0;if(!r&&t.has(c.href))return;let a=document.createElement(`link`);if(a.rel=u?`stylesheet`:e,u||(a.as=`script`),a.crossOrigin=``,a.href=c.href,l&&a.setAttribute(`nonce`,l),r&&delete n[c.href],r?.isConnected?r.replaceWith(a):document.head.appendChild(a),u)return new Promise((e,t)=>{let r=i=>{a.removeEventListener(`load`,r),a.removeEventListener(`error`,r),i.type===`error`?(n[c.href]=a,t(Error(`Unable to preload CSS for ${c}`))):e(i)};a.addEventListener(`load`,r),a.addEventListener(`error`,r)})})}).filter(e=>e!==void 0))}function c(e){let t=new Event(`vite:preloadError`,{cancelable:!0});if(t.payload=e,window.dispatchEvent(t),!t.defaultPrevented)throw e}return s.then(e=>{for(let t of e||[])t.status===`rejected`&&c(t.reason);return i().catch(c)})},a=document.querySelector(`.session`),o=document.querySelector(`#desk`),s=o.querySelector(`img`),c=o.querySelector(`div`),l=document.querySelector(`.choices`),u=document.createElement(`div`);u.id=`studio`,u.setAttribute(`aria-hidden`,`true`),u.setAttribute(`inert`,``),u.dataset.mode=`static`,u.innerHTML=`<div class="daylight"></div><div class="plate"><img id="still" alt="" decoding="async" fetchpriority="low"><canvas id="frames"></canvas></div><canvas id="portrait" tabindex="-1"></canvas>`;var d=u.querySelector(`#still`),f=u.querySelector(`.plate`),p=function(e,t,n){let r=[-1,1].map(t=>{let n=document.createElement(`canvas`);return n.className=`wood-margin`,n.style[t<0?`left`:`right`]=`0`,e.prepend(n),{side:t,canvas:n}}),i,a=-1;return function(o){let s=(e.dataset.frame||0)/60;if(!o||!t.naturalWidth||e.dataset.mode===`live`||i===o&&a===s)return;let{cx:c,cy:l,width:u,unit:d}=o,f=s===0?t:n,p=s===0?t.naturalWidth:n.width,m=s===0?t.naturalHeight:n.height,h=25*s*Math.PI/180,g=(13*s+2.25*Math.sin(s*Math.PI))*Math.PI/180,_=Math.sin(h)*(3376*Math.sin(g)+341)/(Math.cos(h)*(3376+341*Math.sin(g))-24*Math.cos(g));for(let{side:e,canvas:t}of r){let n=Math.ceil(e<0?c-.85*d:u-c-1.65*d);if(t.hidden=n<=0,n<=0)continue;let r=Math.min(n,.29*d),i=p*r/(d*2.5),a=_*(1+r/n);t.width=n+1,t.height=Math.ceil(d*1.2),t.style.top=l-d*.4+`px`;let o=t.getContext(`2d`);o.setTransform(-1,-a,0,1,t.width,e>0?t.width*a:0),o.drawImage(f,e>0?p-i:0,0,i,m,0,0,t.width,d*1.2),e<0&&a>0&&o.drawImage(f,0,m*.73,i,m*.27,0,d*1.2-.75,t.width,d*.33)}i=o,a=s}}(u,d,u.querySelector(`#frames`)),m=matchMedia(`(prefers-reduced-motion: reduce)`),h=navigator,g=e=>Math.max(0,Math.min(1,e)),_,v=!1,y=!1,b=!1,x=!1,S=0,C=0,w=1,T,E;function D(){return g((window.scrollY-C)/w)}function O(){return y&&!o.hidden&&b}function k(){if(o.hidden)return;let e=a.getBoundingClientRect(),t=s.getBoundingClientRect();if(!e.width||!e.height||!t.width)return;let n=e.width,r=t.left+t.width/2-e.left,i=t.top+t.height/2-e.top,d=matchMedia(`(min-width:961px)`).matches,m=d?Math.min(t.width*1.43,(c.getBoundingClientRect().left-e.left-r-25)/.404,(r-18)/.41):Math.min(n,t.width*1.136,(i+e.top-l.getBoundingClientRect().bottom-5)/.37);if(m<=0)return;let h=e.top+window.scrollY+i-.195*m,g=document.documentElement.clientHeight,v=Math.max(.77*g,.62*m);w=v,C=h-g*.5-v*.5;let y=d?e.height:Math.min(e.height,Math.ceil(i+.8*m)),x={width:n,height:y,unit:m,cx:r,cy:i};if(!_||Object.entries(x).some(([e,t])=>t!==_[e])){_=x,u.querySelector(`#portrait`).style.height=y+`px`;let e=r-.85*m,t=i-.4*m;Object.assign(f.style,{left:e+`px`,top:t+`px`,width:2.5*m+`px`,height:1.2*m+`px`}),u.style.setProperty(`--light-end`,Math.max(0,t)+`px`),u.style.setProperty(`--desk-fade`,i+.353*m+`px`),u.style.setProperty(`--text-safe`,i+.62*m+`px`),u.style.setProperty(`--wash-end`,i+.79*m+`px`),T?.resize(x)}b&&p(_),E?.wake()}function A(){E?.stop(),E=void 0,delete u.dataset.views}function j(e){S++,T?.stop(),T=void 0,A(),u.dataset.mode=`static`,u.dataset.reason=e,x=!1}async function M(){if(x||!v||!b||o.hidden||!_||document.hidden)return;if(m.matches)return j(`reduced-motion`);if(h.connection?.saveData)return j(`save-data`);x=!0;let e=++S,t=u.querySelector(`#portrait`),n=t.getContext(`webgl2`,{alpha:!0,antialias:!0,powerPreference:`low-power`});if(!n||n.isContextLost())return j(`webgl-unavailable`);let r=n.getExtension(`WEBGL_debug_renderer_info`),a=r&&/swiftshader|llvmpipe|software rasterizer/i.test(n.getParameter(r.UNMASKED_RENDERER_WEBGL)),s=()=>S===e;u.dataset.mode=`loading`,delete u.dataset.reason;let c=()=>E??=function(e,t,n){let r=e.closest(`#studio`),i=e.getContext(`2d`,{alpha:!0}),a=new AbortController,o=new Map,s=new Map,c=0,l=!1,u=0,d=0,f=t();async function p(e){let t=await fetch(`./portrait-3d/views/`+e+`.bin`,{signal:a.signal});if(!t.ok)throw Error(`Frame data unavailable`);let n=await t.arrayBuffer();if(a.signal.aborted)return;let i=new DataView(n);for(let e=0;e<n.byteLength;){let t=i.getUint32(e,!0),r=i.getUint32(e+4,!0);if(e+=8,t<1||t>60||!r||e+r>n.byteLength)throw Error(`Incomplete frame data`);o.set(t,new Blob([new Uint8Array(n,e,r)],{type:`image/webp`})),e+=r}r.dataset.views=String(o.size),m()}function m(){!u&&!l&&o.size&&n()&&!document.hidden&&(u=requestAnimationFrame(h))}async function h(p){if(u=0,!n()||a.signal.aborted)return;let h=d?Math.min(p-d,80):25;d=p;let g=t();f=Math.abs(g-f)>9e-4?f+(g-f)*(1-Math.exp(-h/48)):g;let _=f*60,v=0;if(o.forEach((e,t)=>{Math.abs(t-_)<Math.abs(v-_)&&(v=t)}),v!==c){if(v===0)delete r.dataset.frame;else{let t=s.get(v);if(!t){l=!0;try{t=await createImageBitmap(o.get(v))}catch{o.delete(v),l=!1,m();return}if(l=!1,a.signal.aborted){t.close();return}if(s.size>=3){let[e,t]=s.entries().next().value;t.close(),s.delete(e)}s.set(v,t)}(e.width!==t.width||e.height!==t.height)&&(e.width=t.width,e.height=t.height),i.clearRect(0,0,e.width,e.height),i.drawImage(t,0,0),r.dataset.frame=String(v)}c=v}f!==t()&&m()}window.addEventListener(`scroll`,m,{passive:!0});let g=p(`key`).catch(()=>void 0);return{wake:m,stop:function(){cancelAnimationFrame(u),a.abort(),o.clear(),s.forEach(e=>e.close()),s.clear(),e.width=e.height=1,delete r.dataset.frame,window.removeEventListener(`scroll`,m)},async complete(){if(await g,!a.signal.aborted){try{await p(`orbit`)}catch{}if(!a.signal.aborted&&!o.size)throw Error(`No supported frames`)}}}}(u.querySelector(`#frames`),D,O),l=!1;async function d(e){if(s()&&!l){l=!0,u.dataset.reason=e,u.dataset.mode=`frames`,T?.stop(),T=void 0;try{await c().complete()}catch{s()&&j(`assets-unavailable`)}}}if(a||(h.deviceMemory??8)<3||n.getParameter(n.MAX_TEXTURE_SIZE)<4096)return d(a?`software`:`limited-gpu`);c();try{let{start:e}=await i(async()=>{let{start:e}=await import(`./viewer-BotN1gVW.js`);return{start:e}},[],import.meta.url);if(!s())return;let r=await e(t,n,()=>_,D,{active:s,inView:O,shown:()=>{s()&&!l&&(u.dataset.mode=`live`,A())},fallback:d});if(!s()||l)return r.stop();T=r,r.resize(_)}catch{await d(`load-error`)}}function N(){k(),v&&M(),O()&&(T?.wake(),E?.wake())}`ResizeObserver`in window&&`IntersectionObserver`in window&&async function(){a.dataset.backdrop=`loading`,a.prepend(u),new MutationObserver(()=>{b&&p(_)}).observe(u,{attributeFilter:[`data-frame`,`data-mode`]});let e=new ResizeObserver(k);for(let t of[document.body,a,s,l,c,document.querySelector(`.hero`)])e.observe(t);window.addEventListener(`pageshow`,N),window.addEventListener(`resize`,k,{passive:!0}),document.addEventListener(`visibilitychange`,()=>{document.hidden||N()}),new MutationObserver(()=>{u.hidden=o.hidden,o.hidden||N()}).observe(o,{attributeFilter:[`hidden`]}),m.addEventListener(`change`,()=>{m.matches?j(`reduced-motion`):N()});let t=new IntersectionObserver(([e])=>{(v=e.isIntersecting)&&M()},{rootMargin:`480px 0px`}),n=new IntersectionObserver(([e])=>{(y=e.isIntersecting)&&N()},{rootMargin:`130px 0px`});t.observe(s),n.observe(s),u.hidden=o.hidden,k(),d.src=`./portrait-3d/views/front.webp`;try{await d.decode()}catch{return}b=!0,a.dataset.backdrop=`ready`,N()}();
+const section = document.querySelector('.session');
+const desk = document.querySelector('#desk');
+const photo = desk.querySelector('img');
+const copy = desk.querySelector('div');
+const choices = document.querySelector('.choices');
+const studio = document.createElement('div');
+studio.id = 'studio';
+studio.setAttribute('aria-hidden', 'true');
+studio.setAttribute('inert', '');
+studio.dataset.mode = 'static';
+studio.innerHTML = '<div class="daylight"></div><div class="plate"><img id="still" alt="" decoding="async"><canvas id="frames"></canvas></div><canvas id="portrait" tabindex="-1"></canvas>';
+const still = studio.querySelector('#still');
+const plate = studio.querySelector('.plate');
+const canvas = studio.querySelector('#portrait');
+const frames = studio.querySelector('#frames');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const queue = window.queueModel || (load => load());
+
+let near = false, visible = false, posterReady = false, posterStarted = false;
+let layout, start = 0, distance = 1, generation = 0, pending = false;
+let viewer, sequence;
+const progress = () => Math.max(0, Math.min(1, (window.scrollY - start) / distance));
+const inView = () => visible && !desk.hidden && !document.hidden;
+
+// The grid image stays in place. Reveal only a decoded poster, a successfully
+// drawn frame, or a WebGL frame acknowledged by the renderer's GPU fence.
+function reveal() {
+  const ready = posterReady || studio.dataset.frame || studio.dataset.mode === 'live';
+  section.dataset.backdrop = ready && layout ? 'ready' : 'loading';
+  margins();
+}
+async function loadPoster() {
+  if (posterStarted) return;
+  posterStarted = true;
+  still.src = matchMedia('(max-width: 600px)').matches
+    ? './portrait-3d/views/narrow.webp'
+    : './portrait-3d/views/front.webp?v=2';
+  try {
+    await still.decode();
+    posterReady = true;
+    reveal();
+  } catch {
+    // Leave the embedded 4:3 image in view. 3D can still succeed independently.
+    posterStarted = false;
+  }
+}
+
+// Extend the original table to the edges of wide viewports at the current angle.
+const extensions = [-1, 1].map(side => {
+  const edge = document.createElement('canvas');
+  edge.className = 'wood-margin';
+  edge.style[side < 0 ? 'left' : 'right'] = '0';
+  studio.prepend(edge);
+  return {side, edge};
+});
+let lastLayout, lastAngle;
+function margins() {
+  const t = (studio.dataset.frame || 0) / 60;
+  if (!layout || (!t && !posterReady) || studio.dataset.mode === 'live' ||
+      (layout === lastLayout && lastAngle === t)) return;
+  const {cx, cy, width, unit} = layout;
+  const src = t === 0 ? still : frames;
+  const w = t === 0 ? still.naturalWidth : frames.width;
+  const h = t === 0 ? still.naturalHeight : frames.height;
+  const yaw = 25 * t * Math.PI / 180;
+  const elev = (13 * t + 2.25 * Math.sin(t * Math.PI)) * Math.PI / 180;
+  const slope = Math.sin(yaw) * (3376 * Math.sin(elev) + 341) /
+    (Math.cos(yaw) * (3376 + 341 * Math.sin(elev)) - 24 * Math.cos(elev));
+  for (const {side, edge} of extensions) {
+    const n = Math.ceil(side < 0 ? cx - .85 * unit : width - cx - 1.65 * unit);
+    edge.hidden = n <= 0;
+    if (n <= 0) continue;
+    const span = Math.min(n, .29 * unit);
+    const crop = w * span / (unit * 2.5);
+    const shear = slope * (1 + span / n);
+    edge.width = n + 1;
+    edge.height = Math.ceil(unit * 1.2);
+    edge.style.top = cy - unit * .4 + 'px';
+    const ctx = edge.getContext('2d');
+    ctx.setTransform(-1, -shear, 0, 1, edge.width, side > 0 ? edge.width * shear : 0);
+    ctx.drawImage(src, side > 0 ? w - crop : 0, 0, crop, h, 0, 0, edge.width, unit * 1.2);
+    if (side < 0 && shear > 0) {
+      ctx.drawImage(src, 0, h * .73, crop, h * .27, 0, unit * 1.2 - .75, edge.width, unit * .33);
+    }
+  }
+  lastLayout = layout;
+  lastAngle = t;
+}
+
+function measure() {
+  if (desk.hidden) return;
+  const box = section.getBoundingClientRect();
+  const bounds = photo.getBoundingClientRect();
+  if (!box.width || !box.height || !bounds.width) return;
+  const width = box.width;
+  const cx = bounds.left + bounds.width / 2 - box.left;
+  const cy = bounds.top + bounds.height / 2 - box.top;
+  const desktop = matchMedia('(min-width:961px)').matches;
+  const unit = desktop
+    ? Math.min(bounds.width * 1.43, (copy.getBoundingClientRect().left - box.left - cx - 25) / .404, (cx - 18) / .41)
+    : Math.min(width, bounds.width * 1.136, (cy + box.top - choices.getBoundingClientRect().bottom - 5) / .37);
+  if (unit <= 0) return;
+  const center = box.top + window.scrollY + cy - .195 * unit;
+  const vh = document.documentElement.clientHeight;
+  distance = Math.max(.77 * vh, .62 * unit);
+  start = center - vh * .5 - distance * .5;
+  const height = desktop ? box.height : Math.min(box.height, Math.ceil(cy + .8 * unit));
+  const next = {width, height, unit, cx, cy};
+  if (!layout || Object.entries(next).some(([key, value]) => value !== layout[key])) {
+    layout = next;
+    canvas.style.height = height + 'px';
+    const top = cy - .4 * unit;
+    Object.assign(plate.style, {
+      left: cx - .85 * unit + 'px', top: top + 'px',
+      width: 2.5 * unit + 'px', height: 1.2 * unit + 'px'
+    });
+    studio.style.setProperty('--light-end', Math.max(0, top) + 'px');
+    studio.style.setProperty('--desk-fade', cy + .353 * unit + 'px');
+    studio.style.setProperty('--text-safe', cy + .62 * unit + 'px');
+    studio.style.setProperty('--wash-end', cy + .79 * unit + 'px');
+    viewer?.resize(next);
+    reveal();
+  }
+  sequence?.wake();
+}
+
+// Software/limited GPUs only. Use the same 60 original WebPs, with one fetch
+// in flight. A fast scroll skips intermediate transfers, not camera positions.
+function makeSequence() {
+  const ctx = frames.getContext('2d', {alpha:true});
+  const controller = new AbortController();
+  const loaded = new Map(), failed = new Set(), decoded = new Map();
+  let fetching = false, decoding = false, raf = 0, previous = 0, at = progress();
+  const stopped = () => controller.signal.aborted;
+  function wake() {
+    if (!raf && !decoding && !stopped() && inView()) raf = requestAnimationFrame(draw);
+  }
+  async function getFrame(index) {
+    fetching = true;
+    try {
+      const result = await queue(async () => {
+        if (stopped() || !inView()) return;
+        const res = await fetch('./portrait-3d/views/' + index + '.webp', {signal:controller.signal});
+        if (!res.ok) throw Error('Frame unavailable');
+        return res.blob();
+      });
+      if (!result || stopped()) return;
+      loaded.set(index, result);
+      studio.dataset.views = String(loaded.size);
+    } catch {
+      failed.add(index);
+    } finally {
+      fetching = false;
+      wake();
+    }
+  }
+  async function draw(now) {
+    raf = 0;
+    if (stopped() || !inView()) return;
+    const dt = previous ? Math.min(now - previous, 80) : 25;
+    previous = now;
+    const target = progress();
+    at = Math.abs(target - at) > .0009 ? at + (target - at) * (1 - Math.exp(-dt / 48)) : target;
+    const wanted = Math.round(target * 60);
+    if (wanted && !fetching && !loaded.has(wanted) && !failed.has(wanted)) getFrame(wanted);
+    const angle = at * 60;
+    let nearest = 0;
+    for (const index of loaded.keys()) {
+      if (Math.abs(index - angle) < Math.abs(nearest - angle)) nearest = index;
+    }
+    if (nearest !== Number(studio.dataset.frame || 0)) {
+      if (!nearest) {
+        delete studio.dataset.frame;
+      } else {
+        let bitmap = decoded.get(nearest);
+        if (!bitmap) {
+          decoding = true;
+          try {
+            bitmap = await createImageBitmap(loaded.get(nearest));
+          } catch {
+            failed.add(nearest);
+            loaded.delete(nearest);
+            decoding = false;
+            wake();
+            return;
+          }
+          decoding = false;
+          if (stopped()) { bitmap.close(); return; }
+          if (decoded.size >= 3) {
+            const [key, old] = decoded.entries().next().value;
+            old.close();
+            decoded.delete(key);
+          }
+          decoded.set(nearest, bitmap);
+        }
+        if (frames.width !== bitmap.width || frames.height !== bitmap.height) {
+          frames.width = bitmap.width;
+          frames.height = bitmap.height;
+        }
+        ctx.clearRect(0, 0, frames.width, frames.height);
+        ctx.drawImage(bitmap, 0, 0);
+        studio.dataset.frame = String(nearest);
+      }
+      reveal();
+    }
+    if (at !== progress()) wake();
+  }
+  window.addEventListener('scroll', wake, {passive:true});
+  wake();
+  return {wake, retry() { failed.clear(); wake(); }, stop() {
+    cancelAnimationFrame(raf);
+    controller.abort();
+    window.removeEventListener('scroll', wake);
+    decoded.forEach(image => image.close());
+    frames.width = frames.height = 1;
+    delete studio.dataset.frame;
+    delete studio.dataset.views;
+  }};
+}
+
+function reset(reason) {
+  generation++;
+  viewer?.stop();
+  sequence?.stop();
+  viewer = sequence = undefined;
+  pending = false;
+  studio.dataset.mode = 'static';
+  studio.dataset.reason = reason;
+  reveal();
+}
+function allowed() {
+  return near && layout && !desk.hidden && !document.hidden && !reduced.matches && !navigator.connection?.saveData;
+}
+async function boot() {
+  if (!near || !layout || desk.hidden || document.hidden) return;
+  if (!posterReady) loadPoster();
+  if (reduced.matches) return reset('reduced-motion');
+  if (navigator.connection?.saveData) return reset('save-data');
+  if (pending) return;
+  pending = true;
+  const ticket = ++generation;
+  const active = () => ticket === generation;
+  function fallback(reason) {
+    if (!active() || sequence) return;
+    studio.dataset.reason = reason;
+    studio.dataset.mode = 'frames';
+    viewer?.stop();
+    viewer = undefined;
+    reveal();
+    sequence = makeSequence();
+  }
+  studio.dataset.mode = 'loading';
+  delete studio.dataset.reason;
+  try {
+    await queue(async () => {
+      if (!active()) return;
+      if (!allowed()) return reset('deferred');
+      const gl = canvas.getContext('webgl2', {alpha:true, antialias:true, powerPreference:'low-power'});
+      if (!gl || gl.isContextLost()) return reset('webgl-unavailable');
+      const info = gl.getExtension('WEBGL_debug_renderer_info');
+      const software = info && /swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+      if (software || (navigator.deviceMemory ?? 8) < 3 || gl.getParameter(gl.MAX_TEXTURE_SIZE) < 4096) {
+        return fallback(software ? 'software' : 'limited-gpu');
+      }
+      const {start} = await import('./viewer-BotN1gVW.js?v=2');
+      if (!active()) return;
+      if (!allowed()) return reset('deferred');
+      const result = await start(canvas, gl, () => layout, progress, {
+        active, inView, fallback,
+        shown() {
+          if (!active() || sequence) return;
+          studio.dataset.mode = 'live';
+          reveal();
+        }
+      });
+      if (!active() || sequence) return result.stop();
+      viewer = result;
+      viewer.resize(layout);
+    });
+  } catch {
+    fallback('load-error');
+  }
+}
+function refresh() {
+  measure();
+  boot();
+  if (inView()) { viewer?.wake(); sequence?.wake(); }
+}
+if ('ResizeObserver' in window && 'IntersectionObserver' in window) {
+  section.dataset.backdrop = 'loading';
+  section.prepend(studio);
+  const resize = new ResizeObserver(measure);
+  for (const node of [document.body, section, photo, choices, copy, document.querySelector('.hero')]) resize.observe(node);
+  window.addEventListener('pageshow', refresh);
+  window.addEventListener('online', () => {
+    if (studio.dataset.reason === 'load-error') reset('reconnected');
+    else sequence?.retry();
+    refresh();
+  });
+  window.addEventListener('resize', measure, {passive:true});
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  new MutationObserver(() => {
+    studio.hidden = desk.hidden;
+    if (!desk.hidden) refresh();
+  }).observe(desk, {attributeFilter:['hidden']});
+  reduced.addEventListener('change', () => reduced.matches ? reset('reduced-motion') : refresh());
+  navigator.connection?.addEventListener?.('change', () => navigator.connection.saveData ? reset('save-data') : refresh());
+  new IntersectionObserver(([entry]) => {
+    near = entry.isIntersecting;
+    if (near) boot();
+  }, {rootMargin:'480px 0px'}).observe(photo);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) refresh();
+  }, {rootMargin:'130px 0px'}).observe(photo);
+  studio.hidden = desk.hidden;
+  measure();
+}
