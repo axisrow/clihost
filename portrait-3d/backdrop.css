@@ -1,0 +1,42 @@
+/* The native desk photo keeps its dimensions, grid placement, alternative
+   text and lazy loading. It remains visible until a replacement is ready. */
+.session[data-backdrop] { position:relative; isolation:isolate }
+.session[data-backdrop="ready"] #desk > img {opacity:0}
+#studio {
+  position:absolute; inset:0; z-index:-1; overflow:hidden; contain:strict;
+  visibility:hidden; pointer-events:none; user-select:none; -webkit-user-select:none;
+  background:
+    radial-gradient(ellipse at 68% 28%, #fafafc 0%, #efefef 52%, #dedbd8 116%);
+}
+.session[data-backdrop="ready"] #studio {visibility:visible}
+#studio[hidden] {display:none!important}
+#studio .daylight {
+  position:absolute; width:86%; height:139%; top:-29%; right:-7%; opacity:.59;
+  background:repeating-linear-gradient(90deg,white 0 calc(27% - 24px),transparent calc(27% - 16px) 27%);
+  -webkit-mask-image:repeating-linear-gradient(0deg,#000 0 calc(24% - 28px),transparent calc(24% - 12px) 24%);
+  mask-image:repeating-linear-gradient(0deg,#000 0 calc(24% - 28px),transparent calc(24% - 12px) 24%);
+  transform:skewY(-31deg);filter:blur(clamp(7px,1vw,18px));
+}
+#studio .plate,#studio #still,#studio #frames,#studio #portrait {position:absolute; display:block; max-width:none}
+#studio #portrait {left:0; top:0; width:100%; height:100%}
+#studio #still,#studio #frames {left:0; top:0; width:100%; height:100%}
+#studio #frames,#studio #portrait {opacity:0}
+#studio[data-mode="live"] #portrait,#studio[data-frame]:not([data-mode="live"]) #frames {opacity:1}
+#studio:is([data-frame],[data-mode="live"]) #still {opacity:0}
+/* Lighting, including the translucent wash below the desk on narrow screens,
+   is restricted to the negative-z backdrop. Foreground contrast is untouched. */
+#studio::after {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(to bottom,#f5f8fe88 0%,#f5f8fe00 18%);
+}
+@media (max-width:960px) {
+  #studio {background:linear-gradient(115deg,#e6e3e1,#f9f8f8 48%,#ededef 78%)}
+  #studio .daylight {width:75%;right:-18%;opacity:.72}
+  #studio::after {
+    background:
+     linear-gradient(to bottom,#f5f8fea3 0%,#f5f8fe00 var(--light-end),
+       #f5f8fe00 var(--desk-fade),#f5f8feda var(--text-safe),#f5f8fe var(--wash-end));
+  }
+}
+#studio .wood-margin {position:absolute}
+#studio[data-mode="live"] .wood-margin {display:none}
