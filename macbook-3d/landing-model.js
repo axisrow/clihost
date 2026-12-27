@@ -13,7 +13,29 @@ window.queueModel = (() => {
   const img = document.getElementById("device");
   const stage = document.getElementById("device-stage");
   const viewer = document.getElementById("viewer");
-  if (!img.dataset.model) return;
+  const reference = document.getElementById("reference");
+  reference.src = img.src;
+
+  function upgradePhoto() {
+    if (!viewer.hidden || navigator.connection?.saveData) return;
+    if (reference.getAttribute("src") === img.dataset.photo) return;
+    if (img.getBoundingClientRect().width * devicePixelRatio <= img.naturalWidth) return;
+    // Keep the inline image in place until the original has decoded.
+    reference.src = img.dataset.photo;
+    reference.decode().then(() => { img.src = reference.src; })
+      .catch(() => { reference.src = img.src; });
+  }
+  function photoOnly() {
+    // Give the inline preview a paint before starting a full-size download.
+    if (!img.complete) return img.addEventListener("load", photoOnly, {once:true});
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      upgradePhoto();
+      window.addEventListener("resize", upgradePhoto);
+      navigator.connection?.addEventListener?.("change", upgradePhoto);
+    }));
+  }
+
+  if (!img.dataset.model) return photoOnly();
   const isWindows = img.dataset.model === "windows";
   const family = "model-" + img.dataset.model;
   const deviceName = isWindows ? "ThinkPad" : "MacBook Air";
@@ -63,7 +85,7 @@ window.queueModel = (() => {
     const transfer = isWindows && window.Worker && canvas.transferControlToOffscreen;
     const probe = transfer ? document.createElement("canvas") : canvas;
     const gl = probe.getContext("webgl2", {alpha:true, antialias:true, powerPreference:"low-power"});
-    if (!gl) return;
+    if (!gl) return photoOnly();
     if (transfer) gl.getExtension("WEBGL_lose_context")?.loseContext();
     started = true;
     stage.classList.add(family);
@@ -72,6 +94,7 @@ window.queueModel = (() => {
       stage.classList.remove("model-ready");
       viewer.hidden = true;
       state.disconnect();
+      photoOnly();
     };
     const state = new MutationObserver(() => {
       if (viewer.dataset.failed === "true") return fail();
@@ -91,7 +114,8 @@ window.queueModel = (() => {
       .catch(() => { viewer.dataset.failed = "true"; });
   }
   function whenNear() {
-    if (started || reduced.matches || navigator.connection?.saveData) return;
+    if (started || navigator.connection?.saveData) return;
+    if (reduced.matches) return photoOnly();
     const image = img.getBoundingClientRect();
     if (image.top < innerHeight + 150 && image.bottom > -150 || !("IntersectionObserver" in window)) return start();
     const io = new IntersectionObserver(entries => {

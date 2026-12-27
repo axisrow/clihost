@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="macbook-3d/landing-model.css">
   <link rel="stylesheet" href="desk-pilot.css">
   <link rel="stylesheet" href="portrait-3d/backdrop.css">
-  <script defer src="macbook-3d/landing-model.js?v=3"></script>
+  <script defer src="macbook-3d/landing-model.js?v=4"></script>
   <script type="module" src="portrait-3d/app/main.js?v=2"></script>
 </head>
 <body id="top">
@@ -97,6 +97,7 @@
             const preview = new URLSearchParams(location.search).getAll("platform");
             const forceWindows = preview.length === 1 && preview[0] === "windows";
             const isApple = !forceWindows && /^(Mac|iPhone|iPad|iPod)/i.test(platform);
+            img.dataset.photo = isApple ? "mac.webp" : "pc.webp";
             // Match the source artwork's exact aspect ratio even for a scaled preview.
             img.style.aspectRatio = isApple ? "1896 / 830" : "1895 / 830";
             if (isApple) img.src = img.dataset.apple;
