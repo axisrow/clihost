@@ -1,0 +1,30 @@
+{
+  "now": "2026-12-26T12:00:00Z",
+  "mode": "paced",
+  "grant": {
+    "scope": "fixture-B",
+    "provider": "claude",
+    "source": "oauth",
+    "windows": {"primary": 300},
+    "maxAgeSeconds": 60
+  },
+  "authorized": true,
+  "backendAllowed": true,
+  "sampleScope": "fixture-B",
+  "structuredContent": {
+    "providers": [{
+      "provider": "claude",
+      "source": "oauth",
+      "usage": {
+        "updatedAt": "2026-12-26T11:59:50Z",
+        "primary": {
+          "usageKnown": true,
+          "usedPercent": 35,
+          "windowMinutes": 300,
+          "resetsAt": "2026-12-26T14:00:00Z"
+        }
+      },
+      "pace": {"primary": {"willLastToReset": true}}
+    }]
+  }
+}
