@@ -100,10 +100,11 @@ def inventory(path, interval):
     if not isinstance(data, dict):
         return "unavailable", None, []
     ts = parse_ts(data.get("ts"))
-    age = int(time.time() - ts) if ts is not None else None
-    if age is None or age < 0:
+    elapsed = time.time() - ts if ts is not None else None
+    if elapsed is None or elapsed < 0:
         return "unavailable", None, []
-    if age > 2.5 * interval:
+    age = int(elapsed)
+    if elapsed > 2.5 * interval:
         return "stale", age, []
     rows = data.get("workers")
     # Empty ps output also occurs on daemon failure. Never advertise free slots.

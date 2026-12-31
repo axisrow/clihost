@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 BIN = Path(__file__).resolve().parents[2] / "bin"
 sys.path.insert(0, str(BIN))
@@ -87,6 +88,20 @@ class RuntimeTest(unittest.TestCase):
         self.assertEqual(self.snapshot()["collector"], "unavailable")
         self.meta.unlink()
         self.assertIsNone(self.snapshot()["host"]["available_slots"])
+
+    def test_fractionally_stale_inventory_has_no_capacity(self):
+        self.save(750.125)
+        result = self.snapshot()
+        self.assertEqual(result["collector"], "stale")
+        self.assertEqual(result["workers"], [])
+        self.assertIsNone(result["host"]["available_slots"])
+
+    def test_inventory_age_boundaries(self):
+        ts = runtime.parse_ts(json.loads(self.meta.read_text())["ts"])
+        for elapsed, state, age in [(-0.25, "unavailable", None),
+                                    (750, "fresh", 750), (750.25, "stale", 750)]:
+            with self.subTest(elapsed=elapsed), patch.object(runtime.time, "time", return_value=ts + elapsed):
+                self.assertEqual(runtime.inventory(self.meta, 300)[:2], (state, age))
 
     def test_counter_reset(self):
         self.assertIsNone(runtime.cpu_delta(100, 5))
