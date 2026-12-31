@@ -16,12 +16,12 @@ Boundaries (from #144 scoping, 2026-12-23):
   endpoint (#143) are separate tracks. The historical #136 workarounds are
   superseded and are not used here.
 
-## Verified facts about the pinned AO_REF
+## Historical verified facts about the previous AO_REF
 
-The image builds `ao` from `AO_REPO=https://github.com/axisrow/agent-orchestrator.git`
-at `AO_REF=405be363fbe414dd93a81b12dfcfea112e277741` (see CLAUDE.md). The
-headless path was verified **against that exact commit** (code inspection,
-no deploy):
+The historical pilot used `AO_REPO=https://github.com/axisrow/agent-orchestrator.git`
+at `AO_REF=405be363fbe414dd93a81b12dfcfea112e277741`. The headless path was verified **against that exact commit** (code inspection,
+no deploy). The current image pin is `AO_REF=b295dd2678195464e627a0408f70cb9a4c9254a3`;
+repeat the scoped headless pilot before any deployment of it. Historical findings:
 
 1. **The daemon runs without any client.** The desktop supervisor link is
    optional: without it the daemon "still works (e.g. headless `ao start`),

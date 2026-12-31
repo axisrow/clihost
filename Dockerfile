@@ -176,9 +176,9 @@ FROM agy-manifest-${INSTALL_AGY} AS agy-manifests
 # FROM line, so a global default wouldn't reach this RUN, and a bare in-stage `ARG
 # AO_REF` would reset it to empty. A full commit SHA can't be used with `clone
 # --branch`, so we clone shallow + fetch the exact SHA + checkout.
-FROM golang:1.25-bookworm AS ao-build-true
+FROM golang:1.27-bookworm AS ao-build-true
 ARG AO_REPO=https://github.com/axisrow/agent-orchestrator.git
-ARG AO_REF=405be363fbe414dd93a81b12dfcfea112e277741
+ARG AO_REF=b295dd2678195464e627a0408f70cb9a4c9254a3
 ARG TARGETARCH
 RUN git init -q /src && \
     cd /src && \
