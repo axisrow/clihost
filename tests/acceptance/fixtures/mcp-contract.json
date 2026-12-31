@@ -1,0 +1,20 @@
+{
+  "runtime": [
+    {"max_terminals": 1, "post_statuses": [429, 429], "live_ids": [1]},
+    {"max_terminals": 2, "post_statuses": [201, 429], "live_ids": [1, 2]}
+  ],
+  "proposed": {
+    "workspace": "fixture-a",
+    "owner": "alice",
+    "other": "bob",
+    "harness": "codex",
+    "attempts": ["run-a", "run-b"],
+    "cases": [
+      {"edition": "standalone", "operator_limit": 2, "expected_active": 2},
+      {"edition": "cloud_free", "expected_active": 1, "rejection": "free_limit"},
+      {"edition": "cloud_paid", "budget_slots": 2, "capacity_slots": 2, "expected_active": 2},
+      {"edition": "cloud_paid", "budget_slots": 1, "capacity_slots": 2, "expected_active": 1, "rejection": "budget"},
+      {"edition": "cloud_paid", "budget_slots": 2, "capacity_slots": 1, "expected_active": 1, "rejection": "capacity"}
+    ]
+  }
+}
