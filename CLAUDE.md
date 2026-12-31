@@ -137,11 +137,11 @@ hapi Client → HTTP API (HAPI_PORT) → hapi runner
 
 **`bin/` helper scripts:**
 - `tmux-wrapper.sh` — wraps each ttyd's shell in a tmux session `ttyd-{id}` (and, when `TTYD_SANDBOX=true`, inside the bwrap jail). ttyd is launched against this script by `manager.py`.
-- `glm` — compatibility wrapper that runs `claude` against the z.ai GLM Coding Plan endpoint (`https://api.z.ai/api/anthropic`) with the same model defaults as the native template below. Requires `ZAI_TOKEN`. Native `claude` no longer needs this wrapper when `ANTHROPIC_AUTH_TOKEN` is present.
+- `glm` — explicit wrapper that runs `claude` against the z.ai GLM Coding Plan endpoint (`https://api.z.ai/api/anthropic`) with the same model defaults as the native template below. Requires `ZAI_TOKEN`.
 
 ### Native Claude Code z.ai GLM configuration (issue #60)
 
-Claude Code is preconfigured for z.ai GLM Coding Plan through a template at `config/claude-settings.json`, copied into the image at `/etc/skel/.claude/settings.json`. At container startup, `entrypoint.sh` copies that file to `/home/hapi/.claude/settings.json` only when the user's file is missing. Existing `settings.json` is not overwritten, and `settings.local.json` is a separate Claude Code file and must not be touched by this bootstrap.
+Ordinary `claude` defaults to native login. To bootstrap Z.AI explicitly, set `CLAUDE_SETTINGS_TEMPLATE=/etc/skel/.claude/settings.json` (the image copy of `config/claude-settings.json`). At startup, `entrypoint.sh` copies the selected template only if `/home/hapi/.claude/settings.json` is missing. Existing `settings.json` is not overwritten, and `settings.local.json` is a separate Claude Code file and must not be touched by this bootstrap.
 
 The settings template contains only non-secret values:
 - `ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic`
@@ -150,7 +150,7 @@ The settings template contains only non-secret values:
 - `ANTHROPIC_DEFAULT_HAIKU_MODEL=glm-5.3-flash`
 - `CLAUDE_CODE_SUBAGENT_MODEL=glm-5.3-flash`
 
-Tokens are runtime-only. Use `ANTHROPIC_AUTH_TOKEN` for ordinary `claude`; keep `ZAI_TOKEN` only for the compatibility `bin/glm` wrapper. Do not put `ANTHROPIC_*` or `ZAI_TOKEN` literals in `Dockerfile` or `entrypoint.sh`: `TestClaudeAuthRootCause69` deliberately guards against shell-level GLM env leakage that could affect normal Claude Code auth.
+Tokens are runtime-only. Use `ANTHROPIC_AUTH_TOKEN` for explicitly configured Z.AI endpoints with `claude`. Keep `ZAI_TOKEN` only for the `bin/glm` wrapper. Do not put `ANTHROPIC_*` or `ZAI_TOKEN` literals in `Dockerfile` or `entrypoint.sh`: `TestClaudeAuthRootCause69` deliberately guards against shell-level GLM env leakage that could affect normal Claude Code auth.
 
 ### SSH host key persistence (issue #143)
 
