@@ -85,6 +85,21 @@ class TestIntegerContractParity(unittest.TestCase):
                         clamp_minimum=False,
                     )
 
+    def test_invalid_decimal_bounds_fail_closed(self):
+        for minimum, maximum in (("", "65535"), ("1x", "65535"), ("1", "7oops")):
+            with self.subTest(minimum=minimum, maximum=maximum):
+                shell = bash_parse("env_positive_int", "PORT", "8080", 8080, minimum, maximum)
+                self.assertEqual(shell.returncode, 1)
+                self.assertIn("PORT", shell.stderr)
+                self.assertEqual(shell.stdout, "")
+
+    def test_optional_maximum(self):
+        for bounds in (("1",), ("1", "")):
+            with self.subTest(bounds=bounds):
+                shell = bash_parse("env_positive_int", "PORT", "+0009", 8080, *bounds)
+                self.assertEqual(shell.returncode, 0, shell.stderr)
+                self.assertEqual(shell.stdout, "9")
+
     def test_zero_padded_bounds_compare_numerically(self):
         # A zero-padded minimum/maximum must not be compared lexicographically
         # against the (leading-zero-stripped) value: "9" is >= "05" numerically

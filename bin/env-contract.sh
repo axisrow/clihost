@@ -44,6 +44,12 @@ env_positive_int() {
   digits="${value#"${value%%[!0]*}"}"
   [ -n "${digits}" ] || digits=0
 
+  # Bounds must be plain decimal digits. An empty maximum means no upper limit.
+  if [[ -z "${minimum}" || "${minimum}" == *[!0-9]* || "${maximum}" == *[!0-9]* ]]; then
+    echo "ERROR: ${name} requires decimal integer bounds" >&2
+    return 1
+  fi
+
   # Strip leading zeros from the bounds too so the length+lexicographic
   # comparison below reflects numeric magnitude, not raw digit-string form
   # (a zero-padded bound like "05" must compare as 5, not sort above "9").
