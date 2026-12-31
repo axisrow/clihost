@@ -2259,7 +2259,8 @@ class TestClaudeNativeZaiConfig(unittest.TestCase):
         return match.group(0)
 
     def _run_helper(self, settings_content=None, local_content="local hooks",
-                    settings_symlink_to=None, claude_symlink_to=None):
+                    settings_symlink_to=None, claude_symlink_to=None,
+                    explicit_template=True):
         helper = self._extract_helper()
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = pathlib.Path(tmp)
@@ -2296,20 +2297,39 @@ class TestClaudeNativeZaiConfig(unittest.TestCase):
                 f'*) echo "$a" >> "{chown_log}" ;; esac; done\n'
             )
             fake_chown.chmod(0o755)
+            # Run the real startup default with the image path mapped into the fixture.
+            default = next(line for line in ENTRYPOINT.read_text().splitlines()
+                           if line.startswith("CLAUDE_SETTINGS_TEMPLATE="))
+            default = default.replace("/etc/skel/.claude/settings.json", str(template))
             script = (
                 "set -euo pipefail\n"
                 'HAPI_USER="hapi"\n'
                 f'HAPI_USER_HOME="{home}"\n'
-                f'CLAUDE_SETTINGS_TEMPLATE="{template}"\n'
-                f"{helper}\n"
+                f"{default}\n{helper}\n"
                 "ensure_claude_settings\n"
             )
-            env = dict(os.environ)
-            env["PATH"] = f"{tmp_path}{os.pathsep}{env['PATH']}"
+            env = {"HOME": str(home), "PATH": f"{tmp_path}:/usr/bin:/bin"}
+            if explicit_template:
+                env["CLAUDE_SETTINGS_TEMPLATE"] = str(template)
+            else:
+                credentials = claude_dir / ".credentials.json"
+                claude = tmp_path / "claude"
+                claude.write_text(
+                    f"#!{sys.executable}\n"
+                    "import os, pathlib, sys\n"
+                    "assert sys.argv[1:] == ['/login']\n"
+                    "assert 'ANTHROPIC_BASE_URL' not in os.environ\n"
+                    "assert 'ANTHROPIC_AUTH_TOKEN' not in os.environ\n"
+                    "pathlib.Path.home().joinpath('.claude/.credentials.json').write_text('stub')\n"
+                )
+                claude.chmod(0o755)
+                script += "claude /login\nensure_claude_settings\n"
             result = subprocess.run(
                 ["bash", "-c", script], capture_output=True, text=True, env=env,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
+            if not explicit_template:
+                self.assertEqual(credentials.read_text(), "stub")
             chown_targets = (
                 chown_log.read_text().splitlines() if chown_log.exists() else []
             )
@@ -2392,16 +2412,22 @@ class TestClaudeNativeZaiConfig(unittest.TestCase):
                 ["/bin/bash", GLM], capture_output=True, text=True, env={"PATH": tmp},
             )
             self.assertNotEqual(missing.returncode, 0)
+            self.assertEqual(missing.stdout, "")
             self.assertIn("ZAI_TOKEN environment variable is required", missing.stderr)
 
-    def test_entrypoint_copies_template_when_settings_missing(self):
+    def test_fresh_home_keeps_native_login(self):
+        result = self._run_helper(explicit_template=False)
+        self.assertIsNone(result["settings"])
+        self.assertNotIn(result["settings_path"], result["chown_targets"])
+
+    def test_entrypoint_copies_explicit_template_when_settings_missing(self):
         result = self._run_helper()
         self.assertEqual(result["settings"], result["template"])
         self.assertEqual(result["settings_local"], "local hooks")
         self.assertIn(result["settings_path"], result["chown_targets"])
 
     def test_entrypoint_does_not_overwrite_existing_settings(self):
-        existing = '{"env":{"custom":"user"}}\n'
+        existing = '{"env":{"custom":"user","ANTHROPIC_BASE_URL":"https://api.z.ai/api/anthropic"}}\n'
         result = self._run_helper(settings_content=existing)
         self.assertEqual(result["settings"], existing)
         self.assertEqual(result["settings_local"], "local hooks")

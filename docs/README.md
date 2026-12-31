@@ -191,8 +191,10 @@ namespace — seccomp-профиль Docker по умолчанию это за�
 [docs/codex-sandbox.md](codex-sandbox.md)).
 
 Также доступны `claude`, `agy`, `copilot`, `opencode`, `droid`, `hermes` и `ao`.
-Для `claude` с z.ai GLM Coding Plan передайте `ANTHROPIC_AUTH_TOKEN` при
-запуске контейнера (см. [README](../README.md), раздел про GLM).
+Для входа в аккаунт Anthropic запустите `claude` и выполните `/login`.
+Для z.ai GLM задайте `ZAI_TOKEN` и запустите `glm`. Проверьте провайдера
+через `/status`. Если том создан в старом образе, проверьте сохранённые
+[настройки GLM](../README.md#claude-code-and-zai-glm-coding-plan).
 
 ### Переменные окружения
 

@@ -92,28 +92,33 @@ Add persistent volume at `/home/hapi` via Railway dashboard → Service → Volu
 - `PORT` is injected automatically by Railway, `ttyd_proxy.py` reads it via `os.environ`
 - When `hapi` is installed, the dashboard builds the **HAPI Server** link on demand from `/home/hapi/.hapi/server.log` (latest `https://*.relay.hapi.run`) and `/home/hapi/.hapi/settings.json` (`cliApiToken`). `/home/hapi/url` remains a legacy fallback, but the dashboard no longer depends on the entrypoint's one-shot URL writer. If hapi is absent or the URL/token is not available yet, the menu item is omitted.
 
-### Claude Code with z.ai GLM Coding Plan
+### Claude Code and z.ai GLM Coding Plan
 
-The image preconfigures native Claude Code for z.ai GLM Coding Plan through
-`/home/hapi/.claude/settings.json`. On startup, `entrypoint.sh` copies
-`config/claude-settings.json` from `/etc/skel/.claude/settings.json` only when
-the user's `settings.json` is missing, so persisted volumes and custom Claude
-settings are not overwritten. `settings.local.json` is a separate Claude Code
-file and is never touched by this bootstrap.
+- **Anthropic account** — in a fresh home, run `claude`, then `/login` with
+  your own account. Leave API credentials and provider overrides unset.
+  Run `/status` to check the account and provider before sending a prompt.
+- **GLM for one launch** — supply your own `ZAI_TOKEN` at runtime and run
+  `glm`. The wrapper sets the endpoint (`https://api.z.ai/api/anthropic`),
+  auth token and `glm-5.3-flash` defaults for Sonnet, Opus, Haiku and
+  subagents in its child process. Without the token it exits before launching
+  Claude. Check `/status` in that session too. Setting `ZAI_TOKEN` alone
+  leaves ordinary `claude` unchanged.
 
-The template contains only non-secret Claude Code env settings:
-`ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic`,
-with `glm-5.3-flash` for Sonnet, Opus, Haiku and subagents. It does **not** contain a token.
+**Persistent API configuration.** Existing `~/.claude/settings.json` takes
+priority over startup templates. To configure ordinary `claude` for Z.AI on
+a fresh volume, explicitly set
+`CLAUDE_SETTINGS_TEMPLATE=/etc/skel/.claude/settings.json` at container
+startup and supply `ANTHROPIC_AUTH_TOKEN` at runtime. The template contains
+only endpoint and model defaults. A token alone does not select Z.AI.
+Check the endpoint before supplying a provider token.
 
-For native `claude`, pass the z.ai Coding Plan token at runtime:
-
-```bash
-docker run --env-file .env -e ANTHROPIC_AUTH_TOKEN=your_zai_token clihost
-```
-
-`bin/glm` is still shipped for compatibility and still reads `ZAI_TOKEN`, but it
-is no longer required for GLM: ordinary `claude` uses the native settings file
-when `ANTHROPIC_AUTH_TOKEN` is present in the environment.
+**Upgrading** — older images may have copied the same defaults automatically.
+Startup leaves existing settings intact because intentional and automatic
+copies can be identical. To switch back to native login, back up your settings,
+compare the `env` section with [the template](config/claude-settings.json)
+and remove only unwanted provider entries and runtime overrides. Leave
+`settings.local.json`, unrelated preferences and `.credentials.json` intact.
+Restart without the template override and verify with `/status`.
 
 ### Диагностика слёта Claude Code auth
 
@@ -338,8 +343,9 @@ Terminal iframe page и связанные JS/CSS-ассеты лежат в `ap
 | `AO_DAEMON_ENABLED` | false | Start `ao daemon` (agent-orchestrator); loopback-only, reach it through the SSH tunnel |
 | `AO_PORT` | 3001 | `ao daemon` bind port (loopback-only by design; understood by the daemon itself) |
 | `TTYD_SANDBOX` | false | Wrap each tmux session in a bubblewrap jail (see Multi-tenant sandbox below) |
-| `ANTHROPIC_AUTH_TOKEN` | - | z.ai Coding Plan token for native Claude Code GLM access; do not bake it into the image or settings file |
-| `ZAI_TOKEN` | - | Compatibility token for the legacy `bin/glm` wrapper only |
+| `CLAUDE_SETTINGS_TEMPLATE` | - | Optional trusted template path for missing Claude settings only |
+| `ANTHROPIC_AUTH_TOKEN` | - | Runtime API token for the configured Claude endpoint |
+| `ZAI_TOKEN` | - | Runtime Z.AI token required by `glm` |
 
 ### Multi-tenant sandbox (optional)
 

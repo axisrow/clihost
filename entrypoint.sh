@@ -98,7 +98,8 @@ HAPI_USER_HOME="/home/${HAPI_USER}"
 # path (e.g. a dedicated mounted volume) if the keys must live elsewhere.
 : "${SSH_HOST_KEYS_DIR:=${HAPI_USER_HOME}/.ssh-host-keys}"
 HAPI_RUN_PATH="/usr/local/bin:/usr/bin:/bin"
-CLAUDE_SETTINGS_TEMPLATE="${CLAUDE_SETTINGS_TEMPLATE:-/etc/skel/.claude/settings.json}"
+# Only seed provider settings when the operator explicitly selects a template.
+CLAUDE_SETTINGS_TEMPLATE="${CLAUDE_SETTINGS_TEMPLATE:-}"
 
 echo "Starting clihost container..."
 
