@@ -2798,7 +2798,7 @@ class TestAoGoBuildStage(unittest.TestCase):
         self.assertNotIn("npm-manifest-ao", self.dockerfile)
 
     def test_ao_built_in_pinned_golang_stage(self):
-        self.assertIn("FROM golang:1.25-bookworm AS ao-build-true", self.dockerfile)
+        self.assertIn("FROM golang:1.27-bookworm AS ao-build-true", self.dockerfile)
 
     def test_ao_ref_is_pinned_commit_and_overridable(self):
         # The Go backend/ tree is not in any upstream release tag yet, so AO_REF
@@ -2806,7 +2806,7 @@ class TestAoGoBuildStage(unittest.TestCase):
         # ARG to bump. AO_REPO is likewise an ARG so the source can be retargeted.
         self.assertRegex(self.dockerfile, r"ARG AO_REF=[0-9a-f]{40}\b")
         self.assertIn(
-            "ARG AO_REF=405be363fbe414dd93a81b12dfcfea112e277741",
+            "ARG AO_REF=b295dd2678195464e627a0408f70cb9a4c9254a3",
             self.dockerfile,
         )
         self.assertRegex(self.dockerfile, r"ARG AO_REPO=https://github\.com/")
@@ -2874,7 +2874,7 @@ class TestAoGoBuildStage(unittest.TestCase):
 
     def test_go_toolchain_not_in_runtime(self):
         # Only the binary is COPY'd from the build stage; no golang in final image.
-        self.assertNotIn("FROM golang:1.25-bookworm\n", self.dockerfile)
+        self.assertNotIn("FROM golang:1.27-bookworm\n", self.dockerfile)
         self.assertNotRegex(self.dockerfile, r"apt-get install[^\n]*\bgolang\b")
 
     def test_build_sh_forwards_install_ao(self):
