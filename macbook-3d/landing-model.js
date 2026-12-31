@@ -16,14 +16,16 @@ window.queueModel = (() => {
   const reference = document.getElementById("reference");
   reference.src = img.src;
 
+  let fullPhoto;
   function upgradePhoto() {
     if (!viewer.hidden || navigator.connection?.saveData) return;
-    if (reference.getAttribute("src") === img.dataset.photo) return;
+    if (fullPhoto || !img.dataset.photo || !img.decode) return;
     if (img.getBoundingClientRect().width * devicePixelRatio <= img.naturalWidth) return;
-    // Keep the inline image in place until the original has decoded.
-    reference.src = img.dataset.photo;
-    reference.decode().then(() => { img.src = reference.src; })
-      .catch(() => { reference.src = img.src; });
+    // A reused image can resolve decode() for the previous preview in Firefox.
+    fullPhoto = new Image();
+    fullPhoto.src = img.dataset.photo;
+    fullPhoto.decode().then(() => { img.src = fullPhoto.src; })
+      .catch(() => { fullPhoto = null; });
   }
   function photoOnly() {
     // Give the inline preview a paint before starting a full-size download.
